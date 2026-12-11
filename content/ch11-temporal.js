@@ -56,7 +56,9 @@ async def train_model(cfg: TrainConfig) -&gt; str:
 
 <span class="k">@workflow.defn</span>
 class TrainingPipeline:
-    def __init__(self): self.approved = None
+    def __init__(self):
+        self.approved = None
+        self.stage = "starting"      <span class="c"># a query may arrive before run() sets it</span>
 
     <span class="k">@workflow.signal</span>
     def review(self, ok: bool): self.approved = ok
@@ -80,8 +82,11 @@ class TrainingPipeline:
             return "rejected"
         self.stage = "awaiting approval"
         <span class="c"># Durable wait: no worker holds this. Could be 3 days.</span>
-        await workflow.wait_condition(lambda: self.approved is not None,
-                                      timeout=timedelta(days=3))
+        try:
+            await workflow.wait_condition(lambda: self.approved is not None,
+                                          timeout=timedelta(days=3))
+        except asyncio.TimeoutError:    <span class="c"># raised when the timeout passes</span>
+            return "no review in 3 days"
         if not self.approved:
             return "rejected by reviewer"
         await workflow.execute_activity(deploy_canary, uri, ...)
@@ -234,7 +239,7 @@ except ActivityError:
     { q: "תכנן תהליך onboarding של לקוח עסקי: יצירת חשבון, הקמת תשתית, שליחת מייל, המתנה לאימות (עד 7 ימים), ותזכורת אחרי 3 ימים.",
       a: String.raw`<p>Workflow אחד עם <b>Workflow ID = customer_id</b> (מונע כפילויות):</p>
       <ol class="tight"><li>activities: <code>create_account</code>, <code>provision_infra</code> (ארוך, עם heartbeat ו-retries), <code>send_welcome_email</code>. כל אחד אידמפוטנטי.</li>
-      <li>המתנה: <code>wait_condition(verified, timeout=3 days)</code>. אם לא אומת: activity של תזכורת, ושוב המתנה של עד 4 ימים.</li>
+      <li>המתנה: <code>wait_condition(verified, timeout=3 days)</code> בתוך <code>try</code>. בפייתון timeout זורק <code>asyncio.TimeoutError</code>; ב-<code>except</code> מריצים activity של תזכורת, ושוב המתנה של עד 4 ימים.</li>
       <li>האימות מגיע כ-<b>signal</b> מה-API כשהלקוח לוחץ על הקישור.</li>
       <li>אם לא אומת: saga compensation, מחיקת התשתית שהוקמה.</li>
       <li><b>Query</b> <code>status</code> למסך ב-admin.</li></ol>

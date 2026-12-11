@@ -93,6 +93,63 @@ G.chapter({
     </ul>
   </div>
 
+  <h2>ML Coding: ארבעה מימושים שכדאי לדעת לכתוב מאפס</h2>
+  <div class="concept">
+    <p>בהרבה ראיונות ML Engineer יש סבב קוד: "ממש X ב-NumPy". בודקים vectorization, shapes ויציבות נומרית. כתוב כל אחד מאלה פעם או פעמיים בלי להסתכל.</p>
+    <h4>1. Softmax יציב ו-cross-entropy</h4>
+    <p>\(e^{z}\) עם \(z = 1000\) הוא overflow. מכיוון ש-\(\text{softmax}(z) = \text{softmax}(z - c)\) לכל קבוע \(c\), מחסרים את המקסימום לפני ה-exp. ל-loss משתמשים ב-<b>log-sum-exp</b> ישירות, בלי לחשב \(\log\) של הסתברות שיכולה להיות 0:</p>
+    <div class="math">\[ \log \text{softmax}(z)_i = z_i - m - \log\sum_j e^{z_j - m}, \qquad m = \max_j z_j \]</div>
+  </div>
+  <pre><code>def softmax(z):                       <span class="c"># z: (N, K)</span>
+    z = z - z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
+
+def cross_entropy(z, y):              <span class="c"># y: (N,) class indices</span>
+    z = z - z.max(axis=1, keepdims=True)
+    log_p = z - np.log(np.exp(z).sum(axis=1, keepdims=True))
+    return -log_p[np.arange(len(y)), y].mean()</code></pre>
+
+  <h4>2. Linear regression עם gradient descent</h4>
+  <pre><code>def fit_linreg(X, y, lr=0.1, epochs=500):
+    n, d = X.shape
+    w, b = np.zeros(d), 0.0
+    for _ in range(epochs):
+        err = X @ w + b - y                <span class="c"># (n,)</span>
+        w -= lr * (2 / n) * (X.T @ err)    <span class="c"># dL/dw of mean squared error</span>
+        b -= lr * (2 / n) * err.sum()
+    return w, b</code></pre>
+
+  <h4>3. Logistic regression</h4>
+  <pre><code>def sigmoid(z):
+    return 1 / (1 + np.exp(-np.clip(z, -30, 30)))
+
+def fit_logreg(X, y, lr=0.1, epochs=1000, l2=0.0):
+    n, d = X.shape
+    w, b = np.zeros(d), 0.0
+    for _ in range(epochs):
+        p = sigmoid(X @ w + b)
+        g = p - y                          <span class="c"># the "error × input" gradient from chapter 2</span>
+        w -= lr * (X.T @ g / n + l2 * w)
+        b -= lr * g.mean()
+    return w, b</code></pre>
+
+  <h4>4. K-Means</h4>
+  <pre><code>def kmeans(X, k, iters=100, seed=0):
+    rng = np.random.default_rng(seed)
+    C = X[rng.choice(len(X), k, replace=False)]           <span class="c"># (k, d)</span>
+    for _ in range(iters):
+        <span class="c"># squared distances (n, k) by broadcasting: (n,1,d) - (1,k,d)</span>
+        D = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)
+        labels = D.argmin(axis=1)
+        newC = np.array([X[labels == j].mean(axis=0) if np.any(labels == j) else C[j]
+                         for j in range(k)])
+        if np.allclose(newC, C):
+            break
+        C = newC
+    return C, labels</code></pre>
+  <div class="note interview"><b>בראיון:</b> אחרי שהקוד עובד, הם ישאלו על סיבוכיות (k-means: \(O(nkd)\) לאיטרציה), על זיכרון (מטריצת המרחקים \(n\times k\); לנתונים גדולים מחשבים ב-chunks או עם \(\|x\|^2 - 2x\cdot c + \|c\|^2\)), ועל מקרי קצה (אשכול ריק, features בסקאלות שונות). תגיד את זה לפני שהם שואלים.</div>
+
   <h2>איך להציג את הרקע שלך</h2>
   <div class="concept">
     <p>אתה לא "מפתח שרוצה לעבור ל-ML". אתה בדיוק הפרופיל שחסר לרוב הצוותים:</p>
@@ -123,7 +180,7 @@ G.chapter({
     cost: {
       title: "בחירת סף לפי עלות",
       task: String.raw`<p>על מיליון עסקאות. סף A: 200 הונאות מפוספסות ו-5,000 חסימות שווא. סף B: 120 הונאות מפוספסות ו-15,000 חסימות שווא. הונאה מפוספסת עולה $300, חסימת שווא עולה $5. מה העלות הכוללת של הסף <b>הזול</b> מבין השניים, בדולרים?</p>`,
-      answer: 85000, tol: 0, placeholder: "$",
+      answer: 85000, tol: 0, placeholder: "מספר",
       solution: String.raw`<p>A: \(200\times300 + 5{,}000\times5 = 60{,}000 + 25{,}000 = \$85{,}000\).<br>B: \(120\times300 + 15{,}000\times5 = 36{,}000 + 75{,}000 = \$111{,}000\).</p><p>A זול יותר, למרות ש-B "תופס יותר הונאות" (recall גבוה יותר). ואם עלות חסימת שווא כוללת לקוח שנוטש, ההפרש גדל עוד יותר. זו הסיבה לבחור סף לפי עלות ולא לפי מדד.</p>`,
     },
   },

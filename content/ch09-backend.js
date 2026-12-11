@@ -294,7 +294,7 @@ G.widget("hashring", (el) => {
       g += `<path d="M${cx + R * Math.cos(a0)},${cy + R * Math.sin(a0)} A${R},${R} 0 ${large} 1 ${cx + R * Math.cos(a1)},${cy + R * Math.sin(a1)}" fill="none" stroke="${COLS[r[i][1] % COLS.length]}" stroke-width="10"/>`;
     }
     // Load bars per server.
-    const bw = Math.min(30, 170 / N);
+    const bw = Math.min(30, 185 / N - 4);
     load.forEach((l, s) => {
       const hh = l / keys.length * 150 * Math.min(N, 6) / 2;
       g += `<rect x="${215 + s * (bw + 4)}" y="${180 - hh}" width="${bw}" height="${hh}" rx="3" fill="${COLS[s % COLS.length]}"/>`;

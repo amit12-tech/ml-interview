@@ -185,7 +185,8 @@
 
   // ---------- exercises ----------
   function parseNum(raw) {
-    let s = String(raw).trim().replace(/,/g, "").replace(/[−–]/g, "-").replace(/×/g, "*").replace(/\^/g, "**");
+    let s = String(raw).trim().replace(/,/g, "").replace(/[−–]/g, "-").replace(/×/g, "*").replace(/\^/g, "**")
+      .replace(/[$₪€]/g, "").replace(/\s*([A-Za-z]{1,8}(\/s)?|[\u0590-\u05FF"'׳״]+)\s*$/, "").trim();
     if (!s) return NaN;
     let pct = false;
     if (s.endsWith("%")) { pct = true; s = s.slice(0, -1); }
