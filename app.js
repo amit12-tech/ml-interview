@@ -62,6 +62,35 @@
   };
   window.G = G;
 
+  // UI strings. A chapter with lang: "en" is rendered left-to-right with the English set.
+  const T = {
+    he: {
+      chapterOf: (i, n, g) => `פרק ${i} מתוך ${n} · ${g}`,
+      practice: "תרגול", openTitle: "שאלות פתוחות מראיונות",
+      openIntro: `נסה לענות בקול לפני שאתה פותח. את כולן אפשר לתרגל גם ב<a href="#mock">ראיון המדומה</a>.`,
+      quizTitle: (t) => `מבחן קצר: ${t}`, quizIntro: "בחר תשובה ותקבל הסבר מיד.",
+      nextCh: "לפרק הבא ←", toExam: "למבחן המסכם ←", finished: "סיימת! למבחן המסכם ←", toToc: "→ לתוכן העניינים",
+      prev: (t) => `→ ${t}`, next: (t) => `${t} ←`,
+      solved: "· נפתר ✓", answer: "תשובה", yourAnswer: "התשובה שלך", check: "בדיקה", hint: "רמז", showSol: "הצג פתרון",
+      nan: "לא הצלחתי לקרוא מספר. אפשר לכתוב 0.75, 3/4 או 75%.", ok: "נכון!", notYet: "עוד לא.", tryAgainHint: "נסה שוב, או פתח רמז.",
+      right: "נכון!", wrong: "לא בדיוק.", retry: "↻ נסה שוב", widgetFail: "הסימולציה לא נטענה.",
+      score: ["מושלם! אתה מוכן להמשיך.", "מצוין, הבנת את העיקר. שווה לקרוא שוב את ההסברים של מה שפספסת.", "בכיוון הנכון. עבור שוב על הפרק ונסה שוב.", "זה בסדר, זה חומר חדש. קרא שוב את הפרק ונסה שוב."],
+    },
+    en: {
+      chapterOf: (i, n) => `Chapter ${i} of ${n} · Math review`,
+      practice: "Practice", openTitle: "Interview questions",
+      openIntro: `Try answering out loud before you open each one. All of them are also in the <a href="#mock">mock interview</a>.`,
+      quizTitle: (t) => `Quick quiz: ${t}`, quizIntro: "Pick an answer to see the explanation right away.",
+      nextCh: "Next chapter →", toExam: "Final exam →", finished: "Done! Final exam →", toToc: "← Table of contents",
+      prev: (t) => `← ${t}`, next: (t) => `${t} →`,
+      solved: "· Solved ✓", answer: "Answer", yourAnswer: "Your answer", check: "Check", hint: "Hint", showSol: "Show solution",
+      nan: "Couldn't read a number. Try 0.75, 3/4 or 75%.", ok: "Correct!", notYet: "Not yet.", tryAgainHint: "Try again, or open the hint.",
+      right: "Correct!", wrong: "Not quite.", retry: "↻ Try again", widgetFail: "The simulation failed to load.",
+      score: ["Perfect! You're ready to move on.", "Great, you got the main ideas. Re-read the explanations for the ones you missed.", "Getting there. Go over the chapter once more and try again.", "That's fine, this is new material. Re-read the chapter and try again."],
+    },
+  };
+  const L = (lang) => T[lang] || T.he;
+
   const chIndex = (id) => CHAPTERS.findIndex(c => c.id === id);
   const groupTitle = (g) => (GROUPS.find(x => x.id === g) || {}).title || "";
 
@@ -143,23 +172,25 @@
     const placed = new Set([...(c.html || "").matchAll(/data-ex="([\w-]+)"/g)].map(m => m[1]));
     const loose = exIds.filter(id => !placed.has(id));
 
+    const t = L(c.lang);
+    const dirAttr = c.lang === "en" ? ' dir="ltr" lang="en"' : "";
     v.innerHTML = `
-      <section class="chapter">
+      <section class="chapter"${dirAttr}>
         <div class="chapter-head">
-          <div class="eyebrow">פרק ${i + 1} מתוך ${CHAPTERS.length} · ${groupTitle(c.group).split("·")[1] || ""}</div>
+          <div class="eyebrow">${t.chapterOf(i + 1, CHAPTERS.length, groupTitle(c.group).split("·")[1] || "")}</div>
           <h1>${c.title}</h1>
           <p>${c.intro || c.sub}</p>
         </div>
         ${c.html || ""}
-        ${loose.length ? `<h2>תרגול</h2>${loose.map(id => `<div data-ex="${id}"></div>`).join("")}` : ""}
+        ${loose.length ? `<h2>${t.practice}</h2>${loose.map(id => `<div data-ex="${id}"></div>`).join("")}` : ""}
         ${(c.open || []).length ? `
-          <h2>שאלות פתוחות מראיונות</h2>
-          <p style="color:var(--ink-soft);font-size:15px">נסה לענות בקול לפני שאתה פותח. את כולן אפשר לתרגל גם ב<a href="#mock">ראיון המדומה</a>.</p>
+          <h2>${t.openTitle}</h2>
+          <p style="color:var(--ink-soft);font-size:15px">${t.openIntro}</p>
           ${c.open.map(o => `<details class="qa"><summary>${o.q}</summary><div class="ans">${o.a}</div></details>`).join("")}` : ""}
         ${(c.quiz || []).length ? `
           <div class="quiz-wrap">
-            <h2>מבחן קצר: ${c.title}</h2>
-            <p class="quiz-intro">בחר תשובה ותקבל הסבר מיד.</p>
+            <h2>${t.quizTitle(c.title)}</h2>
+            <p class="quiz-intro">${t.quizIntro}</p>
             <div class="quiz"></div>
           </div>` : ""}
         <nav class="chapter-nav"></nav>
@@ -168,19 +199,20 @@
     $$("[data-ex]", v).forEach(el => mountExercise(el, c));
     $$("[data-widget]", v).forEach(el => {
       const w = WIDGETS[el.dataset.widget];
-      if (w) { try { w(el); } catch (e) { console.error(e); el.textContent = "הסימולציה לא נטענה."; } }
+      if (w) { try { w(el); } catch (e) { console.error(e); el.textContent = t.widgetFail; } }
     });
     const qbox = $(".quiz", v);
     if (qbox) renderQuiz(qbox, c.quiz, (correct, total) => {
       const prev = state.quiz[c.id];
       if (!prev || correct > prev.best) { state.quiz[c.id] = { best: correct, total }; save(); }
       progress();
-    }, CHAPTERS[i + 1] ? { href: "#" + CHAPTERS[i + 1].id, label: "לפרק הבא ←" } : { href: "#exam", label: "למבחן המסכם ←" });
+    }, CHAPTERS[i + 1] ? { href: "#" + CHAPTERS[i + 1].id, label: t.nextCh } : { href: "#exam", label: t.toExam }, false, c.lang);
 
     const prev = CHAPTERS[i - 1], next = CHAPTERS[i + 1];
     $(".chapter-nav", v).innerHTML =
-      (prev ? `<a class="btn ghost" href="#${prev.id}">→ ${prev.title}</a>` : `<a class="btn ghost" href="#home">→ לתוכן העניינים</a>`) +
-      (next ? `<a class="btn primary" href="#${next.id}">${next.title} ←</a>` : `<a class="btn primary" href="#exam">סיימת! למבחן המסכם ←</a>`);
+      // Neighbour titles stay in their own language, except in English chapters, which use generic labels.
+      (prev ? `<a class="btn ghost" href="#${prev.id}">${c.lang === "en" && prev.lang !== "en" ? t.prev("Previous chapter") : t.prev(prev.title)}</a>` : `<a class="btn ghost" href="#home">${t.toToc}</a>`) +
+      (next ? `<a class="btn primary" href="#${next.id}">${c.lang === "en" && next.lang !== "en" ? t.nextCh : t.next(next.title)}</a>` : `<a class="btn primary" href="#exam">${t.finished}</a>`);
   }
 
   // ---------- exercises ----------
@@ -204,31 +236,32 @@
     const key = c.id + "." + id;
     const answers = Array.isArray(ex.answer) ? ex.answer : [ex.answer];
     const tol = ex.tol ?? 0.01;
+    const t = L(c.lang);
     el.className = "ex";
     el.innerHTML = `
-      <h3>${ex.title} ${state.ex[key] ? '<span class="done-tag">· נפתר ✓</span>' : ""}</h3>
+      <h3>${ex.title} ${state.ex[key] ? `<span class="done-tag">${t.solved}</span>` : ""}</h3>
       <div class="task">${ex.task}</div>
       <div class="row">
-        <input type="text" inputmode="decimal" autocomplete="off" aria-label="התשובה שלך" placeholder="${ex.placeholder || "תשובה"}">
-        <button type="button" class="btn primary small chk">בדיקה</button>
-        ${ex.hint ? `<button type="button" class="btn ghost small hnt">רמז</button>` : ""}
-        <button type="button" class="btn ghost small shw">הצג פתרון</button>
+        <input type="text" inputmode="decimal" autocomplete="off" aria-label="${t.yourAnswer}" placeholder="${ex.placeholder || t.answer}">
+        <button type="button" class="btn primary small chk">${t.check}</button>
+        ${ex.hint ? `<button type="button" class="btn ghost small hnt">${t.hint}</button>` : ""}
+        <button type="button" class="btn ghost small shw">${t.showSol}</button>
       </div>
       <div class="fb" hidden aria-live="polite"></div>
-      ${ex.hint ? `<div class="sol hint" hidden><b>רמז:</b> ${ex.hint}</div>` : ""}
+      ${ex.hint ? `<div class="sol hint" hidden><b>${t.hint}:</b> ${ex.hint}</div>` : ""}
       <div class="sol full" hidden>${ex.solution}</div>`;
     const inp = $("input", el), fb = $(".fb", el);
     const check = () => {
       const x = parseNum(inp.value);
       fb.hidden = false;
       inp.classList.remove("okk", "badd");
-      if (isNaN(x)) { fb.className = "fb bad"; fb.textContent = "לא הצלחתי לקרוא מספר. אפשר לכתוב 0.75, 3/4 או 75%."; return; }
+      if (isNaN(x)) { fb.className = "fb bad"; fb.textContent = t.nan; return; }
       const ok = answers.some(a => Math.abs(x - a) <= tol * Math.max(1, Math.abs(a)));
       inp.classList.add(ok ? "okk" : "badd");
       fb.className = "fb " + (ok ? "ok" : "bad");
-      fb.innerHTML = ok ? "<b>נכון!</b> " + (ex.okNote || "") : "<b>עוד לא.</b> " + (ex.badNote || "נסה שוב, או פתח רמז.");
+      fb.innerHTML = ok ? `<b>${t.ok}</b> ` + (ex.okNote || "") : `<b>${t.notYet}</b> ` + (ex.badNote || t.tryAgainHint);
       renderMath(fb);
-      if (ok && !state.ex[key]) { state.ex[key] = 1; save(); $("h3", el).insertAdjacentHTML("beforeend", ' <span class="done-tag">· נפתר ✓</span>'); }
+      if (ok && !state.ex[key]) { state.ex[key] = 1; save(); $("h3", el).insertAdjacentHTML("beforeend", ` <span class="done-tag">${t.solved}</span>`); }
     };
     $(".chk", el).addEventListener("click", check);
     inp.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
@@ -238,12 +271,14 @@
   }
 
   // ---------- quiz ----------
-  function renderQuiz(box, qs, onFinish, nextLink, showSrc) {
+  function renderQuiz(box, qs, onFinish, nextLink, showSrc, lang) {
+    const t = L(lang);
     let answered = 0, correct = 0;
     box.innerHTML = "";
     qs.forEach((item, qi) => {
       const card = document.createElement("div");
       card.className = "q";
+      if (item.lang === "en") { card.dir = "ltr"; card.lang = "en"; }
       const fs = document.createElement("fieldset");
       const lg = document.createElement("legend");
       lg.innerHTML = `<span class="qn">${qi + 1}.</span>${item.q}${showSrc && item.src ? `<span class="src">${item.src}</span>` : ""}`;
@@ -269,7 +304,8 @@
           if (ok) correct++;
           answered++;
           why.className = "why " + (ok ? "ok" : "bad");
-          why.innerHTML = `<b>${ok ? "נכון!" : "לא בדיוק."}</b> ${item.why}`;
+          const ti = L(item.lang || lang);
+          why.innerHTML = `<b>${ok ? ti.right : ti.wrong}</b> ${item.why}`;
           why.hidden = false;
           renderMath(why);
           if (answered === qs.length) finish();
@@ -285,20 +321,17 @@
     function finish() {
       onFinish(correct, qs.length);
       const ratio = correct / qs.length;
-      const msg = ratio === 1 ? "מושלם! אתה מוכן להמשיך."
-        : ratio >= 0.7 ? "מצוין, הבנת את העיקר. שווה לקרוא שוב את ההסברים של מה שפספסת."
-        : ratio >= 0.5 ? "בכיוון הנכון. עבור שוב על הפרק ונסה שוב."
-        : "זה בסדר, זה חומר חדש. קרא שוב את הפרק ונסה שוב.";
+      const msg = t.score[ratio === 1 ? 0 : ratio >= 0.7 ? 1 : ratio >= 0.5 ? 2 : 3];
       const res = document.createElement("div");
       res.className = "result";
       res.setAttribute("role", "status");
       res.innerHTML = `<div class="score">${correct}/${qs.length}</div><p>${msg}</p>
         <div class="btn-row">
-          <button type="button" class="btn ghost retry">↻ נסה שוב</button>
+          <button type="button" class="btn ghost retry">${t.retry}</button>
           <a class="btn primary" href="${nextLink.href}">${nextLink.label}</a>
         </div>`;
       $(".retry", res).addEventListener("click", () => {
-        renderQuiz(box, nextLink.reshuffle ? nextLink.reshuffle() : qs, onFinish, nextLink, showSrc);
+        renderQuiz(box, nextLink.reshuffle ? nextLink.reshuffle() : qs, onFinish, nextLink, showSrc, lang);
         box.scrollIntoView({ behavior: "smooth", block: "start" });
       });
       box.append(res);
@@ -309,7 +342,7 @@
   // ---------- final exam ----------
   function examQuestions() {
     const all = [];
-    CHAPTERS.forEach(c => (c.quiz || []).forEach(q => all.push(Object.assign({ src: c.title }, q))));
+    CHAPTERS.forEach(c => (c.quiz || []).forEach(q => all.push(Object.assign({ src: c.title, lang: c.lang }, q))));
     return shuffle(all).slice(0, 15);
   }
   function viewExam(v) {
@@ -333,7 +366,7 @@
   function openPool() {
     const all = [];
     CHAPTERS.forEach(c => (c.open || []).forEach((o, i) => {
-      if (mockFilter === "all" || mockFilter === c.group) all.push({ key: `${c.id}#${i}`, src: c.title, ...o });
+      if (mockFilter === "all" || mockFilter === c.group) all.push({ key: `${c.id}#${i}`, src: c.title, lang: c.lang, ...o });
     }));
     return all;
   }
@@ -385,7 +418,7 @@
     const t0 = Date.now();
     card.innerHTML = `
       <div class="src">${mockCur.src}</div>
-      <div class="qtext">${mockCur.q}</div>
+      <div class="qtext"${mockCur.lang === "en" ? ' dir="ltr" lang="en"' : ""}>${mockCur.q}</div>
       <textarea placeholder="נקודות לתשובה (לא חובה)…" aria-label="נקודות לתשובה"></textarea>
       <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
         <span class="timer" aria-live="off">00:00</span>
@@ -396,7 +429,7 @@
       </div>
       <div class="model" hidden>
         <h3 style="margin-bottom:6px">תשובה לדוגמה</h3>
-        <div class="body">${mockCur.a}</div>
+        <div class="body"${mockCur.lang === "en" ? ' dir="ltr" lang="en"' : ""}>${mockCur.a}</div>
         <p style="margin-top:12px;font-weight:700">איך הלך לך?</p>
         <div class="btn-row start">
           <button type="button" class="btn okb small" data-g="good">✅ ידעתי</button>
@@ -457,6 +490,7 @@
       const strs = [];
       const collect = (x) => { if (typeof x === "string") strs.push(x); else if (x && typeof x === "object") Object.values(x).forEach(collect); };
       collect(c);
+      if (c.lang === "en") strs.forEach(s => { if (/[\u0590-\u05FF]/.test(s)) errs.push(`${c.id}: Hebrew text in an English chapter: "${s.replace(/\s+/g, " ").match(/.{0,30}[\u0590-\u05FF]+.{0,10}/)[0]}"`); });
       strs.forEach(s => {
         if (/[\t\f\v\b]/.test(s)) errs.push(`${c.id}: control character in "${s.slice(0, 40)}…" (missing String.raw?)`);
         const m = s.match(/(?:^|[^\\a-zA-Z])(frac|sqrt|cdot|sum|nabla|theta|sigma|mathbb|partial|log)\{/);

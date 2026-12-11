@@ -262,6 +262,11 @@
   .d-label { fill: var(--ink); font: 700 14px "Rubik", sans-serif; }
   .d-small { fill: var(--ink-soft); font: 500 12px "Heebo", sans-serif; }
 
+  /* English (LTR) chapters inside the RTL page */
+  [dir="ltr"] .q legend { float: left; }
+  [dir="ltr"] dl.gloss dt { text-align: left; }
+  [dir="ltr"] .chapter-head p, [dir="ltr"] .note, [dir="ltr"] .concept { text-align: left; }
+
   details.qa { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 8px; }
   details.qa summary { cursor: pointer; padding: 12px 16px; font-weight: 700; list-style: none; display: flex; gap: 10px; align-items: baseline; }
   details.qa summary::-webkit-details-marker { display: none; }
@@ -415,6 +420,7 @@
 <footer>המדריך נשמר בדפדפן שלך בלבד: ציונים, תרגילים ותשובות בראיון המדומה.</footer>
 
 <script src="app.js"></script>
+<script src="content/ch00-linalg-basics.js"></script>
 <script src="content/ch01-linalg.js"></script>
 <script src="content/ch02-calculus.js"></script>
 <script src="content/ch03-prob.js"></script>
