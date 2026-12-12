@@ -1,191 +1,191 @@
-/* Chapter 1: Linear algebra */
+/* Chapter 1: Linear algebra for ML */
 G.chapter({
   id: "linalg",
   group: "math",
-  title: "אלגברה לינארית",
-  sub: "וקטורים, מכפלה סקלרית, מטריצות, ערכים עצמיים, SVD ו-PCA",
-  intro: String.raw`כל מודל ML הוא בסוף כפל מטריצות ועוד קצת. הפרק הזה מרענן את מה שלמדת בתואר, אבל מנקודת המבט של ML: מה כל מושג <b>אומר</b> על הנתונים, ולמה זה מעניין מראיין.`,
+  title: "Linear Algebra for ML",
+  sub: "Vectors, dot products, matrices, eigenvalues, SVD and PCA",
+  intro: String.raw`Every ML model is, in the end, matrix multiplication plus a little extra. This chapter refreshes what you learned in your degree, but from the ML point of view: what each concept <b>says</b> about the data, and why an interviewer cares.`,
   html: String.raw`
-  <div class="note key"><b>המטרה של הפרק:</b> להיות מסוגל להסביר בעל פה מה זה dot product, למה בודקים shapes, ומה PCA עושה בפועל. לא צריך להוכיח משפטים.</div>
+  <div class="note key"><b>Goal of this chapter:</b> be able to explain out loud what a dot product is, why we check shapes, and what PCA actually does. No theorem proving needed.</div>
 
-  <h2>וקטורים: נקודה, כיוון, ייצוג</h2>
+  <h2>Vectors: a point, a direction, a representation</h2>
   <div class="concept">
-    <h3>וקטור <span class="en">· Vector</span></h3>
-    <p>ב-ML וקטור הוא פשוט <b>רשימת מספרים שמתארת דבר אחד</b>: משתמש (גיל, מספר רכישות, זמן באתר), מילה (embedding של 768 מספרים), תמונה (כל הפיקסלים בשורה אחת). מספר האיברים הוא <b>המימד</b>.</p>
+    <h3>Vector</h3>
+    <p>In ML a vector is simply <b>a list of numbers that describes one thing</b>: a user (age, number of purchases, time on site), a word (an embedding of 768 numbers), an image (all the pixels in one row). The number of entries is the <b>dimension</b>.</p>
     <div class="math">\[ x = (x_1, x_2, \dots, x_d) \in \mathbb{R}^d \]</div>
-    <div class="note analogy"><b>מ-Full Stack:</b> זה כמו אובייקט JSON עם שדות מספריים קבועים, רק בלי שמות. הסדר הוא החוזה.</div>
+    <div class="note analogy"><b>From Full Stack:</b> it is like a JSON object with a fixed set of numeric fields, just without the names. The order is the contract.</div>
   </div>
 
   <div class="concept">
-    <h3>נורמה: "כמה ארוך" <span class="en">· Norm</span></h3>
+    <h3>Norm: "how long"</h3>
     <div class="math">\[ \|x\|_2 = \sqrt{\textstyle\sum_i x_i^2} \qquad \|x\|_1 = \textstyle\sum_i |x_i| \]</div>
     <ul class="tight">
-      <li><b>L2</b> (אוקלידית): המרחק "בקו ישר". הבסיס ל-Ridge regularization ול-weight decay.</li>
-      <li><b>L1</b> (מנהטן): סכום ערכים מוחלטים. הבסיס ל-Lasso, שמאפס משקלים ולכן בוחר features.</li>
+      <li><b>L2</b> (Euclidean): the straight-line distance. The basis for Ridge regularization and weight decay.</li>
+      <li><b>L1</b> (Manhattan): the sum of absolute values. The basis for Lasso, which drives weights to zero and therefore selects features.</li>
     </ul>
-    <div class="note ee"><b>מהתואר בחשמל:</b> \(\|x\|_2^2\) זה בדיוק <b>האנרגיה</b> של אות בדיד. אותו רעיון, שם אחר.</div>
+    <div class="note ee"><b>From your EE degree:</b> \(\|x\|_2^2\) is exactly the <b>energy</b> of a discrete signal. Same idea, different name.</div>
   </div>
 
-  <h2>מכפלה סקלרית: המושג הכי חשוב בפרק</h2>
+  <h2>The dot product: the most important idea in this chapter</h2>
   <div class="concept">
     <h3>Dot product</h3>
     <div class="math">\[ a \cdot b = \sum_i a_i b_i = \|a\|\,\|b\|\cos\theta \]</div>
-    <p>שתי הנוסחאות שוות, ומכאן הכוח שלה: היא מודדת <b>כמה שני וקטורים מצביעים לאותו כיוון</b>, מוכפל בגדלים שלהם.</p>
+    <p>The two formulas are equal, and that is where its power comes from: it measures <b>how much two vectors point the same way</b>, multiplied by their sizes.</p>
     <ul class="tight">
-      <li>\(\cos\theta = 1\): אותו כיוון. \(\cos\theta = 0\): ניצבים, "לא קשורים". \(\cos\theta = -1\): הפוכים.</li>
-      <li><b>Cosine similarity</b> = המכפלה הסקלרית אחרי נרמול לאורך 1. כך משווים embeddings בחיפוש סמנטי, ב-RAG ובמערכות המלצה.</li>
-      <li>נוירון בודד הוא \(w \cdot x + b\): מכפלה סקלרית בין הקלט למשקלים. <b>Attention</b> ב-Transformer הוא מכפלות סקלריות בין queries ל-keys.</li>
+      <li>\(\cos\theta = 1\): same direction. \(\cos\theta = 0\): orthogonal, "unrelated". \(\cos\theta = -1\): opposite.</li>
+      <li><b>Cosine similarity</b> = the dot product after normalizing both vectors to length 1. This is how embeddings are compared in semantic search, RAG and recommender systems.</li>
+      <li>A single neuron is \(w \cdot x + b\): a dot product between the input and the weights. <b>Attention</b> in a Transformer is dot products between queries and keys.</li>
     </ul>
-    <div class="note interview"><b>בראיון:</b> "למה cosine ולא מרחק אוקלידי בין embeddings?" כי cosine מתעלם מהאורך ומתמקד בכיוון. אורך של embedding מושפע לפעמים מדברים כמו תדירות המילה, והכיוון הוא מה שמקודד משמעות. אם כל הווקטורים מנורמלים לאורך 1, שני המדדים נותנים אותו דירוג.</div>
+    <div class="note interview"><b>In the interview:</b> "Why cosine and not Euclidean distance between embeddings?" Because cosine ignores length and focuses on direction. An embedding's length is sometimes driven by things like word frequency, while the direction is what encodes meaning. If all vectors are normalized to length 1, both measures give the same ranking.</div>
   </div>
 
   <div data-ex="dot"></div>
 
-  <h2>מטריצות: טרנספורמציה לינארית</h2>
+  <h2>Matrices: a linear transformation</h2>
   <div class="concept">
-    <h3>מה מטריצה עושה</h3>
-    <p>מטריצה \(W\) בגודל \(m\times n\) היא <b>פונקציה</b> שלוקחת וקטור באורך \(n\) ומחזירה וקטור באורך \(m\): \(y = Wx\). היא יכולה לסובב, למתוח, להקרין ולשנות מימד. שכבה ב-neural network היא בדיוק זה, ועוד פונקציית אקטיבציה.</p>
-    <h4>כלל ה-shapes (יחסוך לך חצי מהבאגים ב-PyTorch)</h4>
+    <h3>What a matrix does</h3>
+    <p>An \(m\times n\) matrix \(W\) is a <b>function</b> that takes a vector of length \(n\) and returns a vector of length \(m\): \(y = Wx\). It can rotate, stretch, project and change dimension. A layer in a neural network is exactly this, plus an activation function.</p>
+    <h4>The shape rule (it will save you half your PyTorch bugs)</h4>
     <div class="math">\[ (m \times \color{#3355D6}{n})\,(\color{#3355D6}{n} \times p) = (m \times p) \]</div>
-    <p>המימדים הפנימיים חייבים להיות שווים, והחיצוניים הם התוצאה. ב-batch של 32 דוגמאות עם 128 features שעובר בשכבה ל-64 נוירונים: \(X_{32\times128}\,W_{128\times64} = H_{32\times64}\).</p>
-    <div class="note trap"><b>מלכודת:</b> כפל מטריצות <b>לא</b> קומוטטיבי: \(AB \ne BA\) בדרך כלל. ו-\((AB)^T = B^T A^T\), בסדר הפוך.</div>
+    <p>The inner dimensions must match, and the outer ones give the result. A batch of 32 samples with 128 features going through a layer of 64 neurons: \(X_{32\times128}\,W_{128\times64} = H_{32\times64}\).</p>
+    <div class="note trap"><b>Trap:</b> matrix multiplication is <b>not</b> commutative: \(AB \ne BA\) in general. And \((AB)^T = B^T A^T\), in reverse order.</div>
   </div>
 
   <div data-ex="params"></div>
 
   <div class="concept">
-    <h3>מושגים שחוזרים</h3>
+    <h3>Recurring terms</h3>
     <dl class="gloss" style="box-shadow:none;margin:0">
-      <dt>Transpose \(A^T\)</dt><dd>היפוך שורות ועמודות.</dd>
-      <dt>Identity \(I\)</dt><dd>אחדות באלכסון. \(AI = A\).</dd>
-      <dt>Inverse \(A^{-1}\)</dt><dd>קיימת רק למטריצה ריבועית עם \(\det \ne 0\). \(AA^{-1} = I\).</dd>
-      <dt>Rank</dt><dd>מספר העמודות הבלתי-תלויות לינארית. "כמה מידע אמיתי יש במטריצה".</dd>
-      <dt>Orthogonal \(Q\)</dt><dd>\(Q^TQ = I\). סיבוב או שיקוף בלי מתיחה; שומרת על אורכים.</dd>
-      <dt>Positive semi-definite</dt><dd>\(x^TAx \ge 0\) לכל \(x\). כל מטריצת covariance היא כזו.</dd>
+      <dt>Transpose \(A^T\)</dt><dd>Swap rows and columns.</dd>
+      <dt>Identity \(I\)</dt><dd>Ones on the diagonal. \(AI = A\).</dd>
+      <dt>Inverse \(A^{-1}\)</dt><dd>Exists only for a square matrix with \(\det \ne 0\). \(AA^{-1} = I\).</dd>
+      <dt>Rank</dt><dd>The number of linearly independent columns. "How much real information the matrix holds".</dd>
+      <dt>Orthogonal \(Q\)</dt><dd>\(Q^TQ = I\). A rotation or reflection with no stretching; it preserves lengths.</dd>
+      <dt>Positive semi-definite</dt><dd>\(x^TAx \ge 0\) for every \(x\). Every covariance matrix is one.</dd>
     </dl>
   </div>
 
   <div class="concept">
-    <h3>רגרסיה לינארית כבעיית אלגברה</h3>
-    <p>מחפשים \(w\) כך ש-\(Xw \approx y\). הפתרון הסגור (<span lang="en">Normal Equation</span>):</p>
+    <h3>Linear regression as a linear algebra problem</h3>
+    <p>We look for \(w\) such that \(Xw \approx y\). The closed-form solution (the Normal Equation):</p>
     <div class="math">\[ w^* = (X^TX)^{-1}X^Ty \]</div>
-    <p>הוא קיים רק אם \(X^TX\) הפיכה. כש-features תלויים זה בזה (<b>multicollinearity</b>) היא כמעט סינגולרית והפתרון מתפוצץ. Ridge מוסיף \(\lambda I\): \(w^* = (X^TX + \lambda I)^{-1}X^Ty\), וזה תמיד הפיך.</p>
-    <div class="note interview"><b>בראיון:</b> "למה לא משתמשים בנוסחה הסגורה כשיש מיליון features?" כי היפוך מטריצה \(d\times d\) עולה בערך \(O(d^3)\) ודורש את כל הנתונים בזיכרון. Gradient descent עובד ב-batches וגדל לינארית.</div>
+    <p>It exists only if \(X^TX\) is invertible. When features depend on each other (<b>multicollinearity</b>) it is nearly singular and the solution blows up. Ridge adds \(\lambda I\): \(w^* = (X^TX + \lambda I)^{-1}X^Ty\), which is always invertible.</p>
+    <div class="note interview"><b>In the interview:</b> "Why not use the closed form when there are a million features?" Because inverting a \(d\times d\) matrix costs about \(O(d^3)\) and needs all the data in memory. Gradient descent works in batches and scales linearly.</div>
   </div>
 
-  <h2>ערכים ווקטורים עצמיים</h2>
+  <h2>Eigenvalues and eigenvectors</h2>
   <div class="concept">
     <h3>Eigenvalues &amp; Eigenvectors</h3>
     <div class="math">\[ Av = \lambda v \]</div>
-    <p>וקטור עצמי הוא כיוון ש-\(A\) <b>לא מסובבת</b>, רק מותחת פי \(\lambda\). מוצאים אותם מ-\(\det(A - \lambda I) = 0\).</p>
+    <p>An eigenvector is a direction that \(A\) <b>does not rotate</b>, only stretches by \(\lambda\). You find them from \(\det(A - \lambda I) = 0\).</p>
     <ul class="tight">
-      <li>למטריצה סימטרית (כמו covariance) כל הערכים העצמיים ממשיים והווקטורים העצמיים ניצבים זה לזה.</li>
-      <li>\(\sum \lambda_i = \mathrm{trace}(A)\) ו-\(\prod \lambda_i = \det(A)\). שימושי לבדיקה מהירה.</li>
+      <li>For a symmetric matrix (like a covariance matrix) all eigenvalues are real and the eigenvectors are orthogonal to each other.</li>
+      <li>\(\sum \lambda_i = \mathrm{trace}(A)\) and \(\prod \lambda_i = \det(A)\). Handy for a quick check.</li>
     </ul>
-    <div class="note ee"><b>מהתואר בחשמל:</b> זה בדיוק מה שעשית עם מערכות \(\dot x = Ax\): הערכים העצמיים קובעים יציבות. אותו רעיון מופיע ב-RNN: אם הערך העצמי הגדול של מטריצת המשקלים גדול מ-1, הגרדיאנטים מתפוצצים; אם קטן מ-1, הם נעלמים.</div>
+    <div class="note ee"><b>From your EE degree:</b> this is exactly what you did with systems \(\dot x = Ax\): the eigenvalues determine stability. The same idea shows up in RNNs: if the largest eigenvalue of the weight matrix is above 1, gradients explode; if it is below 1, they vanish.</div>
   </div>
 
   <div data-ex="eig"></div>
 
-  <h2>SVD ו-PCA</h2>
+  <h2>SVD and PCA</h2>
   <div class="concept">
     <h3>SVD <span class="en">· Singular Value Decomposition</span></h3>
     <div class="math">\[ A = U\Sigma V^T \]</div>
-    <p><b>כל</b> מטריצה (גם לא ריבועית) מתפרקת לסיבוב, מתיחה לאורך צירים, וסיבוב. הערכים הסינגולריים ב-\(\Sigma\) מסודרים מהגדול לקטן. אם שומרים רק את \(k\) הגדולים מקבלים את <b>הקירוב הטוב ביותר מדרגה \(k\)</b> למטריצה.</p>
-    <p>שימושים: דחיסה, הסרת רעש, מערכות המלצה (matrix factorization של משתמש × פריט), ו-LoRA שמאמן עדכון בדרגה נמוכה במקום את כל המטריצה.</p>
+    <p><b>Every</b> matrix (even a non-square one) decomposes into a rotation, a stretch along the axes, and another rotation. The singular values in \(\Sigma\) are sorted from largest to smallest. Keeping only the \(k\) largest gives <b>the best rank-\(k\) approximation</b> of the matrix.</p>
+    <p>Uses: compression, denoising, recommender systems (matrix factorization of user × item), and LoRA, which trains a low-rank update instead of the whole matrix.</p>
   </div>
 
   <div class="concept">
     <h3>PCA <span class="en">· Principal Component Analysis</span></h3>
     <ol class="tight">
-      <li>ממרכזים את הנתונים (מחסרים ממוצע מכל feature). בדרך כלל גם מנרמלים לסטיית תקן 1.</li>
-      <li>מחשבים את מטריצת ה-covariance \(C = \frac{1}{n}X^TX\).</li>
-      <li>הווקטורים העצמיים של \(C\) הם <b>הכיוונים</b> (principal components); הערכים העצמיים הם <b>השונות</b> בכל כיוון.</li>
-      <li>שומרים את \(k\) הכיוונים עם השונות הגדולה ביותר ומקרינים עליהם.</li>
+      <li>Center the data (subtract the mean of each feature). Usually also scale to standard deviation 1.</li>
+      <li>Compute the covariance matrix \(C = \frac{1}{n}X^TX\).</li>
+      <li>The eigenvectors of \(C\) are the <b>directions</b> (principal components); the eigenvalues are the <b>variance</b> along each direction.</li>
+      <li>Keep the \(k\) directions with the largest variance and project onto them.</li>
     </ol>
     <div class="math">\[ \text{explained variance ratio}_k = \frac{\lambda_1 + \dots + \lambda_k}{\sum_i \lambda_i} \]</div>
-    <div class="note trap"><b>מלכודת:</b> בלי נרמול, feature שנמדד בשקלים (טווח 0–100,000) ישלוט ב-PCA על פני feature בטווח 0–1, רק בגלל היחידות.</div>
+    <div class="note trap"><b>Trap:</b> without scaling, a feature measured in dollars (range 0–100,000) will dominate PCA over a feature in the range 0–1, purely because of the units.</div>
   </div>
 
   <div data-widget="pca"></div>
   <div data-ex="evr"></div>
 
-  <h2>קוד: לחשוב ב-NumPy</h2>
-  <pre><code><span class="c"># cosine similarity בין query לכל המסמכים, בלי לולאה</span>
+  <h2>Code: thinking in NumPy</h2>
+  <pre><code><span class="c"># cosine similarity between a query and every document, with no loop</span>
 docs = docs / np.linalg.norm(docs, axis=1, keepdims=True)   <span class="c"># (N, d)</span>
 q = q / np.linalg.norm(q)                                    <span class="c"># (d,)</span>
 scores = docs @ q                                            <span class="c"># (N,)</span>
 top5 = np.argsort(-scores)[:5]
 
-<span class="c"># PCA ב-4 שורות</span>
+<span class="c"># PCA in 4 lines</span>
 Xc = X - X.mean(axis=0)
 U, S, Vt = np.linalg.svd(Xc, full_matrices=False)
 explained = S**2 / np.sum(S**2)
-X2 = Xc @ Vt[:2].T                                           <span class="c"># הקרנה ל-2 מימדים</span></code></pre>
-  <div class="note interview"><b>בראיון:</b> כשמבקשים ממך לממש משהו ב-NumPy, הם בודקים vectorization ו-broadcasting. לולאת for על שורות היא דגל אדום. <code>keepdims=True</code> שומר את הצורה <code>(N,1)</code> כדי שהחלוקה תעבוד ב-broadcasting.</div>
+X2 = Xc @ Vt[:2].T                                           <span class="c"># project to 2 dimensions</span></code></pre>
+  <div class="note interview"><b>In the interview:</b> when you are asked to implement something in NumPy, they are checking vectorization and broadcasting. A for loop over rows is a red flag. <code>keepdims=True</code> keeps the shape <code>(N,1)</code> so the division works by broadcasting.</div>
   `,
   exercises: {
     dot: {
       title: "Cosine similarity",
-      task: String.raw`<p>\(a = (1, 2, 2)\) ו-\(b = (2, 0, 1)\). מה ה-cosine similarity ביניהם? (אפשר לכתוב שבר.)</p>`,
-      answer: 4 / 9, tol: 0.005,
-      hint: String.raw`<p>חשב בנפרד: \(a\cdot b\), \(\|a\|\), \(\|b\|\). שים לב ש-\(\|a\| = 3\).</p>`,
+      task: String.raw`<p>\(a = (1, 2, 2)\) and \(b = (2, 0, 1)\). What is the cosine similarity between them? (A fraction is fine.)</p>`,
+      answer: 4 / (3 * Math.sqrt(5)), tol: 0.005,
+      hint: String.raw`<p>Compute separately: \(a\cdot b\), \(\|a\|\), \(\|b\|\). Note that \(\|a\| = 3\).</p>`,
       solution: String.raw`<p>\(a\cdot b = 2 + 0 + 2 = 4\). \(\|a\| = \sqrt{1+4+4} = 3\), \(\|b\| = \sqrt{4+0+1} = \sqrt5\).</p><p>\(\cos\theta = \frac{4}{3\sqrt5} \approx 0.596\).</p>`,
     },
     params: {
-      title: "כמה פרמטרים יש בשכבה?",
-      task: String.raw`<p>שכבת <code>Linear(512, 256)</code> עם bias. כמה פרמטרים נלמדים יש בה?</p>`,
+      title: "How many parameters in a layer?",
+      task: String.raw`<p>A <code>Linear(512, 256)</code> layer with bias. How many learnable parameters does it have?</p>`,
       answer: 131328, tol: 0,
-      hint: String.raw`<p>מטריצת משקלים \(512\times256\), ועוד bias אחד לכל נוירון יציאה.</p>`,
-      solution: String.raw`<p>\(512 \cdot 256 = 131{,}072\) משקלים, ועוד 256 ערכי bias: <b>131,328</b>. שאלה כזו בודקת שאתה מבין ש-\(W\) מחבר כל כניסה לכל יציאה.</p>`,
-      placeholder: "מספר",
+      hint: String.raw`<p>A \(512\times256\) weight matrix, plus one bias per output neuron.</p>`,
+      solution: String.raw`<p>\(512 \cdot 256 = 131{,}072\) weights, plus 256 biases: <b>131,328</b>. A question like this checks that you understand \(W\) connects every input to every output.</p>`,
+      placeholder: "number",
     },
     eig: {
-      title: "ערך עצמי",
-      task: String.raw`<p>מה הערך העצמי <b>הגדול</b> של \(A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}\)?</p>`,
+      title: "Eigenvalue",
+      task: String.raw`<p>What is the <b>largest</b> eigenvalue of \(A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}\)?</p>`,
       answer: 3, tol: 0.001,
-      hint: String.raw`<p>\(\det(A-\lambda I) = (2-\lambda)^2 - 1 = 0\). או: trace = 4, det = 3, אז שני מספרים שסכומם 4 ומכפלתם 3.</p>`,
-      solution: String.raw`<p>\((2-\lambda)^2 = 1 \Rightarrow \lambda = 1, 3\). הווקטור העצמי של 3 הוא \((1,1)/\sqrt2\) ושל 1 הוא \((1,-1)/\sqrt2\). אם זו מטריצת covariance, הכיוון האלכסוני מחזיק 75% מהשונות.</p>`,
+      hint: String.raw`<p>\(\det(A-\lambda I) = (2-\lambda)^2 - 1 = 0\). Or: trace = 4 and det = 3, so two numbers that add to 4 and multiply to 3.</p>`,
+      solution: String.raw`<p>\((2-\lambda)^2 = 1 \Rightarrow \lambda = 1, 3\). The eigenvector for 3 is \((1,1)/\sqrt2\) and for 1 it is \((1,-1)/\sqrt2\). If this is a covariance matrix, the diagonal direction holds 75% of the variance.</p>`,
     },
     evr: {
       title: "Explained variance",
-      task: String.raw`<p>ל-covariance של נתונים יש ערכים עצמיים \(5, 3, 1.5, 0.5\). איזה אחוז מהשונות נשמר אם מקטינים ל-2 מימדים עם PCA?</p>`,
-      answer: 0.8, tol: 0.005, placeholder: "למשל 0.6 או 60%",
+      task: String.raw`<p>A data covariance matrix has eigenvalues \(5, 3, 1.5, 0.5\). What share of the variance is kept if PCA reduces it to 2 dimensions?</p>`,
+      answer: 0.8, tol: 0.005, placeholder: "e.g. 0.6 or 60%",
       solution: String.raw`<p>\(\frac{5+3}{5+3+1.5+0.5} = \frac{8}{10} = 80\%\).</p>`,
     },
   },
   quiz: [
-    { q: String.raw`\(X\) בגודל \(64\times 300\) ו-\(W\) בגודל \(300\times 10\). מה הגודל של \(XW\)?`,
-      o: [String.raw`\(300\times300\)`, String.raw`\(64\times10\)`, String.raw`\(10\times64\)`, "הכפל לא מוגדר"], a: 1,
-      why: String.raw`המימד הפנימי (300) מתבטל, והחיצוניים נשארים: \(64\times10\). למשל 64 דוגמאות ו-10 logits לכל אחת.` },
-    { q: "ה-cosine similarity בין שני embeddings הוא 0. מה המשמעות?",
-      o: ["הם זהים בכיוון ובגודל", "אחד מהם בהכרח וקטור האפס", "הם ניצבים: אין ביניהם דמיון כיווני", "הם מצביעים לכיוונים הפוכים לגמרי"], a: 2,
-      why: String.raw`\(\cos 90^\circ = 0\). הפוכים לגמרי זה \(-1\). (וקטור אפס הוא מקרה לא מוגדר, כי מחלקים באורך.)` },
-    { q: "מה ה-principal components ב-PCA?",
-      o: ["ה-features המקוריים עם הכי הרבה ערכים חסרים", "הווקטורים העצמיים של מטריצת ה-covariance", "הערכים העצמיים של מטריצת הנתונים", "הממוצעים של כל עמודה"], a: 1,
-      why: "הווקטורים העצמיים הם הכיוונים, והערכים העצמיים המתאימים הם כמות השונות בכל כיוון." },
-    { q: "למה מנרמלים features לפני PCA?",
-      o: ["כדי שיחידות המדידה לא יקבעו את הרכיבים", "כי PCA לא עובד עם מספרים שליליים", "כדי שמטריצת ה-covariance תהיה ריבועית", "כדי לחסוך זיכרון בחישוב ה-SVD"], a: 0,
-      why: "PCA מחפש שונות מקסימלית. שונות תלויה ביחידות, אז בלי נרמול 'משכורת בשקלים' תנצח את 'גיל בשנים'." },
-    { q: String.raw`למה Ridge מוסיף \(\lambda I\) ל-\(X^TX\)?`,
-      o: ["כדי שהאימון יתכנס במספר צעדים קטן יותר", "כדי לאפס את המשקלים של features לא חשובים", "כדי להוסיף אי-לינאריות לפתרון של הרגרסיה", "כדי שהמטריצה תהיה הפיכה גם כשיש features תלויים"], a: 3,
-      why: String.raw`הוספת \(\lambda\) לאלכסון מרחיקה את הערכים העצמיים מאפס. איפוס features זה דווקא התכונה של L1 (Lasso).` },
-    { q: "ב-RNN, למה ערך עצמי גדול מ-1 של מטריצת המשקלים החוזרת הוא בעיה?",
-      o: ["כי הגרדיאנטים מוכפלים בה שוב ושוב ומתפוצצים", "כי הרשת לומדת לאט מדי בצעדים הראשונים", "כי המטריצה הופכת לסינגולרית ואין לה הופכית", "זו לא בעיה: זה מגדיל את הזיכרון של הרשת"], a: 0,
-      why: String.raw`ב-backprop through time מכפילים בערך \(W^T\) בכל צעד. \(\lambda^{100}\) עם \(\lambda>1\) מתפוצץ, ועם \(\lambda<1\) נעלם. זו המוטיבציה ל-LSTM ול-gradient clipping.` },
+    { q: String.raw`\(X\) is \(64\times 300\) and \(W\) is \(300\times 10\). What is the shape of \(XW\)?`,
+      o: [String.raw`\(300\times300\)`, String.raw`\(64\times10\)`, String.raw`\(10\times64\)`, "The product is not defined"], a: 1,
+      why: String.raw`The inner dimension (300) cancels and the outer ones remain: \(64\times10\). For example, 64 samples with 10 logits each.` },
+    { q: "The cosine similarity between two embeddings is 0. What does that mean?",
+      o: ["They are identical in direction and size", "One of them must be the zero vector", "They are orthogonal: no directional similarity", "They point in completely opposite directions"], a: 2,
+      why: String.raw`\(\cos 90^\circ = 0\). Completely opposite is \(-1\). (The zero vector is an undefined case, because we divide by the length.)` },
+    { q: "What are the principal components in PCA?",
+      o: ["The original features with the most missing values", "The eigenvectors of the covariance matrix", "The eigenvalues of the data matrix", "The mean of each column"], a: 1,
+      why: "The eigenvectors are the directions, and the matching eigenvalues are the amount of variance along each one." },
+    { q: "Why do we scale features before PCA?",
+      o: ["So the units of measurement don't decide the components", "Because PCA can't handle negative numbers", "So the covariance matrix comes out square", "To save memory when computing the SVD"], a: 0,
+      why: "PCA looks for maximum variance. Variance depends on units, so without scaling 'salary in dollars' beats 'age in years'." },
+    { q: String.raw`Why does Ridge add \(\lambda I\) to \(X^TX\)?`,
+      o: ["So training converges in fewer steps", "To zero out the weights of unimportant features", "To add non-linearity to the regression solution", "So the matrix is invertible even with dependent features"], a: 3,
+      why: String.raw`Adding \(\lambda\) to the diagonal pushes the eigenvalues away from zero. Zeroing out features is actually the property of L1 (Lasso).` },
+    { q: "In an RNN, why is an eigenvalue above 1 in the recurrent weight matrix a problem?",
+      o: ["Gradients get multiplied by it over and over and explode", "The network learns too slowly in the first steps", "The matrix becomes singular and has no inverse", "It isn't a problem: it increases the network's memory"], a: 0,
+      why: String.raw`In backprop through time you multiply by roughly \(W^T\) at every step. \(\lambda^{100}\) with \(\lambda>1\) explodes, and with \(\lambda<1\) it vanishes. This is the motivation for LSTMs and gradient clipping.` },
   ],
   open: [
-    { q: "הסבר מה זה PCA, איך מחשבים אותו ומתי לא כדאי להשתמש בו.",
-      a: String.raw`<p><b>מה:</b> הורדת מימד לינארית שמוצאת את הכיוונים בהם השונות של הנתונים מקסימלית, ומקרינה עליהם.</p>
-      <p><b>איך:</b> ממרכזים (ובדרך כלל מנרמלים), מחשבים covariance, מוצאים eigenvectors (או SVD ישירות על הנתונים, יציב יותר נומרית), שומרים את \(k\) הראשונים לפי explained variance (למשל 95%).</p>
-      <p><b>מתי לא:</b> כשהמבנה לא-לינארי (אז t-SNE/UMAP להצגה, או autoencoder); כשצריך interpretability, כי הרכיבים הם צירופים של כל ה-features; כשהכיוון עם השונות הקטנה הוא דווקא זה שמפריד בין המחלקות (PCA לא מסתכל על ה-label).</p>` },
-    { q: "איך היית מוצא את 10 המסמכים הכי דומים ל-query מתוך 100 מיליון embeddings?",
-      a: String.raw`<p>חישוב cosine מול כל 100 מיליון (brute force) הוא \(O(N\cdot d)\) לכל query. איטי מדי לזמן אמת.</p>
-      <p>הפתרון: <b>Approximate Nearest Neighbors</b>, למשל HNSW (גרף), IVF (חלוקה לאשכולות ובדיקת הקרובים בלבד), ו-Product Quantization לדחיסת הווקטורים. ספריות: FAISS, ScaNN; או vector DB כמו Milvus, Qdrant, pgvector.</p>
-      <p>מנרמלים את כל הווקטורים לאורך 1 מראש, ואז cosine = inner product. מודדים <b>recall@k</b> מול brute force כדי לכוונן את הטרייד-אוף בין דיוק ל-latency.</p>` },
-    { q: "מה ההבדל בין eigen-decomposition ל-SVD?",
-      a: String.raw`<p>Eigen-decomposition (\(A = Q\Lambda Q^{-1}\)) מוגדר רק למטריצות ריבועיות, ולא תמיד קיים. SVD (\(A = U\Sigma V^T\)) קיים <b>לכל</b> מטריצה, והערכים הסינגולריים תמיד אי-שליליים.</p>
-      <p>הקשר: הערכים הסינגולריים של \(A\) הם השורשים של הערכים העצמיים של \(A^TA\), ו-\(V\) הם הווקטורים העצמיים שלה. לכן PCA עושים בפועל עם SVD על הנתונים הממורכזים.</p>` },
+    { q: "Explain what PCA is, how you compute it, and when you should not use it.",
+      a: String.raw`<p><b>What:</b> linear dimensionality reduction that finds the directions of maximum variance in the data and projects onto them.</p>
+      <p><b>How:</b> center (and usually scale), compute the covariance, find the eigenvectors (or run SVD directly on the data, which is numerically more stable), and keep the first \(k\) by explained variance (for example 95%).</p>
+      <p><b>When not to:</b> when the structure is non-linear (then t-SNE/UMAP for visualization, or an autoencoder); when you need interpretability, because each component mixes all the features; and when the low-variance direction is the one that separates the classes (PCA never looks at the label).</p>` },
+    { q: "How would you find the 10 documents most similar to a query among 100 million embeddings?",
+      a: String.raw`<p>Computing cosine against all 100 million (brute force) is \(O(N\cdot d)\) per query. Too slow for real time.</p>
+      <p>The solution is <b>Approximate Nearest Neighbors</b>: for example HNSW (a graph), IVF (partition into clusters and only search the nearest ones), and Product Quantization to compress the vectors. Libraries: FAISS, ScaNN; or a vector DB such as Milvus, Qdrant or pgvector.</p>
+      <p>Normalize every vector to length 1 up front, so cosine = inner product. Measure <b>recall@k</b> against brute force to tune the trade-off between accuracy and latency.</p>` },
+    { q: "What is the difference between eigendecomposition and SVD?",
+      a: String.raw`<p>Eigendecomposition (\(A = Q\Lambda Q^{-1}\)) is defined only for square matrices, and does not always exist. SVD (\(A = U\Sigma V^T\)) exists for <b>every</b> matrix, and the singular values are always non-negative.</p>
+      <p>The link: the singular values of \(A\) are the square roots of the eigenvalues of \(A^TA\), and \(V\) holds its eigenvectors. That is why PCA is done in practice with SVD on the centered data.</p>` },
   ],
 });
 
@@ -193,18 +193,18 @@ X2 = Xc @ Vt[:2].T                                           <span class="c"># �
 G.widget("pca", (el) => {
   el.className = "widget";
   el.innerHTML = String.raw`
-    <h3>PCA חי</h3>
-    <div class="sub">שנה את המתאם ואת הפיזור. הקו הכחול הוא הרכיב הראשי הראשון, הכתום הוא השני. אורכם פרופורציוני לסטיית התקן בכיוון.</div>
-    <svg viewBox="0 0 400 300" role="img" aria-label="ענן נקודות עם הרכיבים הראשיים"></svg>
+    <h3>Live PCA</h3>
+    <div class="sub">Change the correlation and the spread. The blue line is the first principal component and the orange one is the second. Their lengths are proportional to the standard deviation in that direction.</div>
+    <svg viewBox="0 0 400 300" role="img" aria-label="A point cloud with its principal components"></svg>
     <div class="ctrl">
-      <label>מתאם \(\rho\) <input type="range" min="-0.95" max="0.95" step="0.05" value="0.7" data-k="rho"><output></output></label>
-      <label>יחס פיזור \(\sigma_y/\sigma_x\) <input type="range" min="0.3" max="2" step="0.1" value="1" data-k="ratio"><output></output></label>
+      <label>Correlation \(\rho\) <input type="range" min="-0.95" max="0.95" step="0.05" value="0.7" data-k="rho"><output></output></label>
+      <label>Spread ratio \(\sigma_y/\sigma_x\) <input type="range" min="0.3" max="2" step="0.1" value="1" data-k="ratio"><output></output></label>
     </div>
     <div class="stats">
       <div class="stat"><b data-s="l1"></b><small>\(\lambda_1\)</small></div>
       <div class="stat"><b data-s="l2"></b><small>\(\lambda_2\)</small></div>
-      <div class="stat"><b data-s="evr"></b><small>שונות מוסברת ב-PC1</small></div>
-      <div class="stat"><b data-s="ang"></b><small>זווית PC1</small></div>
+      <div class="stat"><b data-s="evr"></b><small>Variance explained by PC1</small></div>
+      <div class="stat"><b data-s="ang"></b><small>PC1 angle</small></div>
     </div>
     <div class="verdict" data-s="msg"></div>`;
   const svg = el.querySelector("svg");
@@ -248,10 +248,10 @@ G.widget("pca", (el) => {
     let ang = Math.atan2(v1[1], v1[0]) * 180 / Math.PI; if (ang < 0) ang += 180; if (ang > 90) ang -= 180;
     q("ang").textContent = ang.toFixed(0) + "°";
     q("msg").textContent = evr > 0.9
-      ? "כמעט כל המידע בכיוון אחד: אפשר לרדת למימד 1 בלי להפסיד הרבה."
+      ? "Almost all the information lies in one direction: you can drop to 1 dimension without losing much."
       : evr < 0.6
-        ? "השונות מתחלקת כמעט שווה בשני הכיוונים: הורדת מימד כאן תאבד הרבה מידע."
-        : "רוב המידע ב-PC1, אבל PC2 עדיין תורם. ההחלטה תלויה בכמה אובדן מותר.";
+        ? "The variance is split almost evenly between the two directions: reducing the dimension here would lose a lot of information."
+        : "Most of the information is in PC1, but PC2 still contributes. The decision depends on how much loss is acceptable.";
   }
   inputs.forEach(i => i.addEventListener("input", draw));
   draw();

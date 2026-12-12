@@ -2,229 +2,229 @@
 G.chapter({
   id: "backend",
   group: "sys",
-  title: "מערכות Backend בסקייל",
-  sub: "Scaling, Load balancing, Caching, Replication, Sharding, CAP, Idempotency, Resilience ו-Observability",
+  title: "Backend Systems at Scale",
+  sub: "Scaling, load balancing, caching, replication, sharding, CAP, idempotency, resilience and observability",
   main: true,
-  intro: String.raw`כ-Full Stack אתה כבר מכיר REST, DB ו-cache. כאן עוברים מ"אפליקציה שעובדת" ל"מערכת שעובדת עם פי 1,000 תנועה, כששרתים נופלים באמצע". אלה המושגים והטרייד-אופים שעולים בכל ראיון system design.`,
+  intro: String.raw`As a Full Stack developer you already know REST, databases and caches. Here we move from "an application that works" to "a system that works with 1,000× the traffic, while servers fail in the middle". These are the concepts and trade-offs that come up in every system design interview.`,
   html: String.raw`
-  <h2>הערכות גסות (Back of the envelope)</h2>
+  <h2>Back-of-the-envelope estimates</h2>
   <div class="concept">
-    <p>כל ראיון system design מתחיל בהערכת סדרי גודל. מספרים ששווה לזכור:</p>
+    <p>Every system design interview starts with order-of-magnitude estimates. Numbers worth remembering:</p>
     <div class="table-wrap"><table>
-      <thead><tr><th>פעולה</th><th>זמן בערך</th></tr></thead>
+      <thead><tr><th>Operation</th><th>Approximate time</th></tr></thead>
       <tbody>
-        <tr><td>גישה ל-RAM</td><td>100 ns</td></tr>
-        <tr><td>קריאת 1MB רציף מ-RAM</td><td>~10–50 µs</td></tr>
-        <tr><td>קריאה אקראית מ-SSD</td><td>~100 µs</td></tr>
-        <tr><td>Round trip באותו data center</td><td>~0.5 ms</td></tr>
-        <tr><td>GET מ-Redis דרך הרשת</td><td>~1 ms</td></tr>
-        <tr><td>שאילתה פשוטה עם אינדקס ב-Postgres</td><td>1–10 ms</td></tr>
-        <tr><td>Round trip בין יבשות</td><td>~150 ms</td></tr>
+        <tr><td>RAM access</td><td>100 ns</td></tr>
+        <tr><td>Read 1MB sequentially from RAM</td><td>~10–50 µs</td></tr>
+        <tr><td>Random read from SSD</td><td>~100 µs</td></tr>
+        <tr><td>Round trip within a data center</td><td>~0.5 ms</td></tr>
+        <tr><td>Redis GET over the network</td><td>~1 ms</td></tr>
+        <tr><td>Simple indexed query in Postgres</td><td>1–10 ms</td></tr>
+        <tr><td>Intercontinental round trip</td><td>~150 ms</td></tr>
       </tbody>
     </table></div>
-    <p>יום = 86,400 שניות ≈ \(10^5\). לכן 1M בקשות ביום ≈ 12 QPS בממוצע. שיא הוא בדרך כלל פי 2–5 מהממוצע.</p>
+    <p>A day = 86,400 seconds ≈ \(10^5\). So 1M requests a day ≈ 12 QPS on average. The peak is usually 2–5× the average.</p>
   </div>
   <div data-ex="qps"></div>
 
   <h2>Scaling</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Vertical</b> (scale up): מכונה חזקה יותר. פשוט, אבל יש תקרה, והיא נקודת כשל יחידה.</li>
-      <li><b>Horizontal</b> (scale out): עוד מכונות. דורש שהשירות יהיה <b>stateless</b>: ה-session ב-Redis או ב-JWT, קבצים ב-S3, לא בזיכרון או בדיסק המקומי. אז כל בקשה יכולה להגיע לכל מופע, ו-autoscaling פשוט מוסיף pods.</li>
-      <li>ה-state תמיד נשאר איפשהו: ב-DB, ב-cache, ב-Kafka. שם הסקייל באמת קשה.</li>
+      <li><b>Vertical</b> (scale up): a stronger machine. Simple, but it has a ceiling, and it is a single point of failure.</li>
+      <li><b>Horizontal</b> (scale out): more machines. It requires the service to be <b>stateless</b>: the session in Redis or in a JWT, files in S3, not in local memory or disk. Then any request can reach any instance, and autoscaling just adds pods.</li>
+      <li>The state always lives somewhere: in the DB, in the cache, in Kafka. That is where scaling is really hard.</li>
     </ul>
   </div>
 
-  <h2>Load Balancing</h2>
+  <h2>Load balancing</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>L4</b> (TCP): מהיר, לא רואה תוכן. <b>L7</b> (HTTP): ניתוב לפי path/header, TLS termination, retries. (NGINX, Envoy, ALB.)</li>
-      <li>אלגוריתמים: round robin, <b>least connections</b> (טוב כשבקשות שונות באורכן, כמו אינפרנס), weighted, <b>consistent hashing</b> (כשרוצים שאותו משתמש/מפתח יגיע לאותו שרת, למשל בשביל cache מקומי).</li>
-      <li><b>Health checks</b>: liveness (התהליך חי?) מול readiness (מוכן לקבל תנועה? למשל המודל כבר נטען). מודל שנטען 40 שניות בלי readiness probe = שגיאות בכל פריסה.</li>
+      <li><b>L4</b> (TCP): fast, doesn't see the content. <b>L7</b> (HTTP): routing by path/header, TLS termination, retries. (NGINX, Envoy, ALB.)</li>
+      <li>Algorithms: round robin, <b>least connections</b> (good when requests vary in length, like inference), weighted, <b>consistent hashing</b> (when you want the same user/key to reach the same server, for example for a local cache).</li>
+      <li><b>Health checks</b>: liveness (is the process alive?) versus readiness (is it ready for traffic? e.g. has the model loaded yet). A model that takes 40 seconds to load without a readiness probe = errors on every deploy.</li>
     </ul>
   </div>
 
   <h2>Caching</h2>
   <div class="concept">
     <div class="table-wrap"><table>
-      <thead><tr><th>אסטרטגיה</th><th>איך</th><th>מתי</th></tr></thead>
+      <thead><tr><th>Strategy</th><th>How</th><th>When</th></tr></thead>
       <tbody>
-        <tr><td><b>Cache-aside</b> (lazy)</td><td>האפליקציה קוראת מה-cache; miss ⇒ קוראת מה-DB וכותבת ל-cache</td><td>ברירת המחדל. רק מה שנדרש נכנס</td></tr>
-        <tr><td><b>Write-through</b></td><td>כל כתיבה הולכת ל-cache ול-DB יחד</td><td>cache תמיד עדכני, כתיבות איטיות יותר</td></tr>
-        <tr><td><b>Write-back</b></td><td>כותבים ל-cache, וה-DB מתעדכן אחר כך</td><td>כתיבות מהירות, סיכון לאובדן נתונים</td></tr>
+        <tr><td><b>Cache-aside</b> (lazy)</td><td>The app reads from the cache; on a miss it reads from the DB and writes to the cache</td><td>The default. Only what's needed gets in</td></tr>
+        <tr><td><b>Write-through</b></td><td>Every write goes to the cache and the DB together</td><td>The cache is always fresh, writes are slower</td></tr>
+        <tr><td><b>Write-back</b></td><td>Write to the cache, and the DB is updated later</td><td>Fast writes, risk of data loss</td></tr>
       </tbody>
     </table></div>
     <ul class="tight">
-      <li><b>Invalidation</b>: "שני הדברים הקשים במדעי המחשב". TTL כרשת ביטחון, ומחיקה מפורשת בעדכון (delete, לא update, כדי לא לכתוב ערך ישן ב-race).</li>
+      <li><b>Invalidation</b>: "one of the two hard things in computer science". A TTL as a safety net, and explicit deletion on update (delete, not update, so a race can't write a stale value).</li>
       <li><b>Eviction</b>: LRU, LFU.</li>
-      <li><b>Cache stampede</b> (thundering herd): מפתח פופולרי פג, ואלפי בקשות הולכות ל-DB בבת אחת. פתרונות: lock / request coalescing (רק בקשה אחת מחשבת), TTL עם jitter, רענון מוקדם ברקע.</li>
-      <li><b>ב-ML</b>: cache של embeddings, של תחזיות לקלט זהה, ושל features. ל-LLM: prompt caching ו-semantic cache.</li>
+      <li><b>Cache stampede</b> (thundering herd): a popular key expires and thousands of requests hit the DB at once. Fixes: a lock / request coalescing (only one request recomputes), a TTL with jitter, early refresh in the background.</li>
+      <li><b>In ML</b>: caching embeddings, predictions for identical inputs, and features. For LLMs: prompt caching and a semantic cache.</li>
     </ul>
   </div>
   <div data-ex="cache"></div>
 
-  <h2>מסדי נתונים בסקייל</h2>
+  <h2>Databases at scale</h2>
   <div class="concept">
     <h3>Replication</h3>
-    <p><b>Leader-follower</b>: כל הכתיבות ל-leader, הקריאות מתחלקות בין read replicas. <b>Replication lag</b>: משתמש כותב ומיד קורא מ-replica שעוד לא התעדכן ⇒ "התגובה שלי נעלמה". פתרון: <b>read-your-writes</b>: קריאה מה-leader זמן קצר אחרי כתיבה, או לפי גרסה. Sync replication = עקביות אבל latency; async = מהיר אבל סיכון לאובדן ב-failover.</p>
+    <p><b>Leader-follower</b>: all writes go to the leader, reads are spread across read replicas. <b>Replication lag</b>: a user writes and immediately reads from a replica that hasn't caught up ⇒ "my comment disappeared". The fix: <b>read-your-writes</b>: read from the leader for a short time after a write, or by version. Sync replication = consistency but latency; async = fast but risk of loss on failover.</p>
     <h3>Sharding (partitioning)</h3>
-    <p>מפצלים את הנתונים בין כמה DB לפי <b>shard key</b>.</p>
+    <p>Split the data across several databases by a <b>shard key</b>.</p>
     <ul class="tight">
-      <li><b>Hash</b>: פיזור אחיד; שאילתות טווח קשות.</li>
-      <li><b>Range</b>: טווחים (לפי תאריך, לפי א-ב); שאילתות טווח קלות, סיכון ל-hot shard (כל הכתיבות של היום לאותו shard).</li>
-      <li><b>Consistent hashing</b>: כשמוסיפים שרת, זזים רק כ-\(1/N\) מהמפתחות, לא כמעט כולם. (ראה סימולציה.)</li>
-      <li><b>Hot keys</b>: סלבריטי עם 100M עוקבים. פתרונות: cache, פיצול המפתח (key#1..key#10), טיפול מיוחד.</li>
-      <li>החיסרון הגדול: joins וטרנזקציות בין shards נעשים קשים מאוד. לכן בוחרים shard key שרוב השאילתות נשארות בתוכו (למשל tenant_id).</li>
+      <li><b>Hash</b>: even spread; range queries are hard.</li>
+      <li><b>Range</b>: ranges (by date, alphabetically); range queries are easy, but there is a risk of a hot shard (all of today's writes go to the same shard).</li>
+      <li><b>Consistent hashing</b>: when you add a server, only about \(1/N\) of the keys move, not almost all of them. (See the simulation.)</li>
+      <li><b>Hot keys</b>: a celebrity with 100M followers. Fixes: caching, splitting the key (key#1..key#10), special handling.</li>
+      <li>The big downside: joins and transactions across shards become very hard. So you pick a shard key that keeps most queries inside one shard (for example tenant_id).</li>
     </ul>
   </div>
   <div data-widget="hashring"></div>
 
   <div class="concept">
-    <h3>SQL מול NoSQL</h3>
+    <h3>SQL vs NoSQL</h3>
     <ul class="tight">
-      <li><b>Relational</b> (Postgres, MySQL): schema, joins, טרנזקציות ACID. ברירת מחדל טובה. גדל רחוק יותר ממה שחושבים, עם replicas ו-partitioning.</li>
-      <li><b>Key-value</b> (Redis, DynamoDB): גישה לפי מפתח, latency נמוך, סקייל אופקי. online feature store.</li>
-      <li><b>Wide-column</b> (Cassandra, Bigtable): כתיבות מאסיביות, time series, events.</li>
-      <li><b>Document</b> (MongoDB): JSON גמיש.</li>
-      <li><b>Analytics / columnar</b> (BigQuery, Snowflake, ClickHouse, Parquet): סריקות ואגרגציות על מיליארדי שורות. offline features ואימון.</li>
-      <li><b>Vector</b> (pgvector, Milvus, Qdrant): חיפוש דמיון על embeddings.</li>
+      <li><b>Relational</b> (Postgres, MySQL): schema, joins, ACID transactions. A good default. It scales further than people think, with replicas and partitioning.</li>
+      <li><b>Key-value</b> (Redis, DynamoDB): access by key, low latency, horizontal scale. The online feature store.</li>
+      <li><b>Wide-column</b> (Cassandra, Bigtable): massive writes, time series, events.</li>
+      <li><b>Document</b> (MongoDB): flexible JSON.</li>
+      <li><b>Analytics / columnar</b> (BigQuery, Snowflake, ClickHouse, Parquet): scans and aggregations over billions of rows. Offline features and training.</li>
+      <li><b>Vector</b> (pgvector, Milvus, Qdrant): similarity search over embeddings.</li>
     </ul>
   </div>
 
-  <h2>CAP ו-Consistency</h2>
+  <h2>CAP and consistency</h2>
   <div class="concept">
-    <p><b>CAP</b>: כשיש <b>P</b>artition ברשת (וזה יקרה), צריך לבחור בין <b>C</b>onsistency (לסרב לענות כדי לא להחזיר מידע ישן) ל-<b>A</b>vailability (לענות, אולי עם מידע ישן). <b>PACELC</b> משלים: <b>E</b>lse, בזמן רגיל, הבחירה היא בין <b>L</b>atency ל-<b>C</b>onsistency.</p>
+    <p><b>CAP</b>: when there is a network <b>P</b>artition (and there will be), you must choose between <b>C</b>onsistency (refuse to answer rather than return stale data) and <b>A</b>vailability (answer, perhaps with stale data). <b>PACELC</b> completes it: <b>E</b>lse, in normal operation, the choice is between <b>L</b>atency and <b>C</b>onsistency.</p>
     <ul class="tight">
-      <li><b>Strong / linearizable</b>: כל קריאה רואה את הכתיבה האחרונה. בנקאות, מלאי, נעילות.</li>
-      <li><b>Eventual</b>: בסוף כולם יתכנסו. לייקים, צפיות, פיד.</li>
-      <li><b>Quorum</b>: עם \(N\) רפליקות, אם \(R + W > N\) כל קריאה חופפת לכתיבה האחרונה.</li>
+      <li><b>Strong / linearizable</b>: every read sees the latest write. Banking, inventory, locks.</li>
+      <li><b>Eventual</b>: everyone converges eventually. Likes, views, feeds.</li>
+      <li><b>Quorum</b>: with \(N\) replicas, if \(R + W > N\) every read overlaps the latest write.</li>
     </ul>
-    <div class="note interview"><b>בראיון:</b> אל תגיד "אני בוחר AP". תגיד לאיזה חלק במערכת: "יתרת חשבון: CP. מונה צפיות: AP עם eventual consistency."</div>
+    <div class="note interview"><b>In the interview:</b> don't say "I choose AP". Say which part of the system: "Account balance: CP. View counter: AP with eventual consistency."</div>
   </div>
 
-  <h2>עבודה אסינכרונית</h2>
+  <h2>Asynchronous work</h2>
   <div class="concept">
-    <p>לא כל דבר צריך לקרות בתוך ה-request. שליחת מייל, עיבוד וידאו, אימון מודל, scoring של batch: מכניסים לתור ומחזירים מיד <code>202 Accepted</code>.</p>
+    <p>Not everything has to happen inside the request. Sending an email, processing a video, training a model, scoring a batch: put it on a queue and immediately return <code>202 Accepted</code>.</p>
     <ul class="tight">
-      <li><b>Queue</b> (RabbitMQ, SQS): כל הודעה נצרכת על ידי worker אחד ונמחקת. חלוקת עבודה.</li>
-      <li><b>Log / pub-sub</b> (Kafka): ההודעות נשמרות, הרבה צרכנים עצמאיים קוראים כל אחד בקצב שלו, אפשר "לחזור אחורה". (פרק 10.)</li>
-      <li><b>Workflow engine</b> (Temporal): כשיש תהליך רב-שלבי עם מצב, retries, המתנות ופיצוי. (פרק 11.)</li>
-      <li><b>Backpressure</b>: מה קורה כשהצרכנים לא עומדים בקצב? התור גדל, ה-latency עולה. צריך לנטר lag ולהגביל/להאט את המפיקים או להוסיף צרכנים.</li>
+      <li><b>Queue</b> (RabbitMQ, SQS): each message is consumed by one worker and deleted. Distributing work.</li>
+      <li><b>Log / pub-sub</b> (Kafka): messages are retained, many independent consumers each read at their own pace, and you can "go back in time". (See the Kafka chapter.)</li>
+      <li><b>Workflow engine</b> (Temporal): when there is a multi-step process with state, retries, waits and compensation. (See the Temporal chapter.)</li>
+      <li><b>Backpressure</b>: what happens when consumers can't keep up? The queue grows and latency rises. You need to monitor lag and throttle/slow the producers or add consumers.</li>
     </ul>
   </div>
 
-  <h2>Resilience: כשדברים נכשלים</h2>
+  <h2>Resilience: when things fail</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Timeouts</b> על כל קריאה רשתית. בלי timeout, שירות איטי אחד "תופס" את כל ה-threads שלך.</li>
-      <li><b>Retries עם exponential backoff + jitter</b>: 100ms, 200ms, 400ms… עם רנדומיות, כדי שאלף לקוחות לא ינסו שוב באותה מילי-שנייה. רק על שגיאות זמניות (5xx, timeout), לא על 400.</li>
-      <li><b>Idempotency</b>: retry בטוח רק אם הפעולה אידמפוטנטית. לקוח שולח <code>Idempotency-Key</code>; השרת שומר את התוצאה לפי המפתח ומחזיר אותה בבקשה חוזרת, במקום לחייב פעמיים. <code>PUT</code> ו-<code>DELETE</code> אידמפוטנטיים מטבעם, <code>POST</code> לא.</li>
-      <li><b>Circuit breaker</b>: אחרי X כשלונות, מפסיקים לקרוא לשירות לזמן מה ומחזירים fallback מיד. מונע cascade failure.</li>
-      <li><b>Bulkhead</b>: pools נפרדים לתלויות שונות, כדי שתלות איטית אחת לא תשאב את כל המשאבים.</li>
-      <li><b>Rate limiting</b>: <b>token bucket</b> (דליים מתמלאים בקצב קבוע, כל בקשה לוקחת token, מאפשר bursts), sliding window. בשרת API, ב-gateway, ולכל לקוח. מחזירים <code>429</code>.</li>
-      <li><b>Graceful degradation</b>: אם שירות ההמלצות למטה, מציגים "פופולרי". המוצר ממשיך לעבוד.</li>
+      <li><b>Timeouts</b> on every network call. Without a timeout, one slow service "captures" all your threads.</li>
+      <li><b>Retries with exponential backoff + jitter</b>: 100ms, 200ms, 400ms… with randomness, so a thousand clients don't retry in the same millisecond. Only on transient errors (5xx, timeout), not on 400.</li>
+      <li><b>Idempotency</b>: a retry is only safe if the operation is idempotent. The client sends an <code>Idempotency-Key</code>; the server stores the result by key and returns it on a repeated request, instead of charging twice. <code>PUT</code> and <code>DELETE</code> are idempotent by nature, <code>POST</code> is not.</li>
+      <li><b>Circuit breaker</b>: after X failures, stop calling the service for a while and return a fallback immediately. Prevents cascading failure.</li>
+      <li><b>Bulkhead</b>: separate pools for different dependencies, so one slow dependency can't drain all resources.</li>
+      <li><b>Rate limiting</b>: a <b>token bucket</b> (buckets refill at a fixed rate, each request takes a token, bursts are allowed), a sliding window. In the API server, at the gateway, and per client. Return <code>429</code>.</li>
+      <li><b>Graceful degradation</b>: if the recommendation service is down, show "popular". The product keeps working.</li>
     </ul>
-    <div class="note trap"><b>Retry storm:</b> שירות A עושה 3 retries ל-B, שעושה 3 ל-C ⇒ C מקבל פי 9 תנועה בדיוק כשהוא חלש. מגבילים retries לשכבה אחת או משתמשים ב-retry budget.</div>
+    <div class="note trap"><b>Retry storm:</b> service A does 3 retries to B, which does 3 to C ⇒ C gets 9× the traffic exactly when it is weak. Limit retries to one layer or use a retry budget.</div>
   </div>
 
-  <h2>טרנזקציות מבוזרות</h2>
+  <h2>Distributed transactions</h2>
   <div class="concept">
-    <p>כשהזמנה דורשת לחייב כרטיס (שירות תשלומים), לשריין מלאי (שירות מלאי) ולתזמן משלוח, אין טרנזקציית DB אחת שעוטפת הכול.</p>
+    <p>When an order requires charging a card (payments service), reserving stock (inventory service) and scheduling delivery, there is no single DB transaction that wraps it all.</p>
     <ul class="tight">
-      <li><b>2PC</b> (two-phase commit): coordinator שואל את כולם "מוכנים?" ואז "commit". עקבי, אבל חוסם ושביר. כמעט לא משתמשים בו בין מיקרו-שירותים.</li>
-      <li><b>Saga</b>: רצף טרנזקציות מקומיות, ולכל צעד <b>פעולה מפצה</b> (compensation): אם המשלוח נכשל ⇒ שחרר מלאי ⇒ החזר כסף. Choreography (כל שירות מגיב לאירועים) או orchestration (מתזמר מרכזי, למשל Temporal).</li>
-      <li><b>Transactional outbox</b>: הבעיה: לכתוב ל-DB ולשלוח לקפקא "אטומית". הפתרון: כותבים את האירוע לטבלת outbox <b>באותה טרנזקציה</b>, ותהליך נפרד (או CDC כמו Debezium) מפרסם אותה לקפקא.</li>
+      <li><b>2PC</b> (two-phase commit): a coordinator asks everyone "ready?" and then "commit". Consistent, but blocking and fragile. Almost never used between microservices.</li>
+      <li><b>Saga</b>: a sequence of local transactions, and each step has a <b>compensating action</b>: if delivery fails ⇒ release the stock ⇒ refund the money. Choreography (each service reacts to events) or orchestration (a central orchestrator, e.g. Temporal).</li>
+      <li><b>Transactional outbox</b>: the problem: write to the DB and publish to Kafka "atomically". The solution: write the event to an outbox table <b>in the same transaction</b>, and a separate process (or CDC like Debezium) publishes it to Kafka.</li>
     </ul>
   </div>
 
   <h2>Observability</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Metrics</b> (Prometheus + Grafana): מספרים לאורך זמן. RED לשירותים: Rate, Errors, Duration. USE למשאבים: Utilization, Saturation, Errors.</li>
-      <li><b>Logs</b>: מובנים (JSON) עם request_id.</li>
-      <li><b>Traces</b> (OpenTelemetry, Jaeger): מסלול בקשה אחת דרך כל השירותים. מראה איפה הזמן הלך.</li>
-      <li><b>SLI</b> (מה מודדים: % בקשות מתחת ל-200ms), <b>SLO</b> (היעד: 99.9%), <b>SLA</b> (חוזה עם הלקוח, עם קנס). <b>Error budget</b> = 0.1% שמותר "לבזבז" על פריסות וניסויים.</li>
+      <li><b>Metrics</b> (Prometheus + Grafana): numbers over time. RED for services: Rate, Errors, Duration. USE for resources: Utilization, Saturation, Errors.</li>
+      <li><b>Logs</b>: structured (JSON) with a request_id.</li>
+      <li><b>Traces</b> (OpenTelemetry, Jaeger): the path of one request through all the services. Shows where the time went.</li>
+      <li><b>SLI</b> (what you measure: % of requests under 200ms), <b>SLO</b> (the target: 99.9%), <b>SLA</b> (the contract with the customer, with a penalty). The <b>error budget</b> = the 0.1% you're allowed to "spend" on deploys and experiments.</li>
     </ul>
   </div>
   <div data-ex="sla"></div>
 
-  <h2>מסגרת לראיון System Design</h2>
+  <h2>A framework for the system design interview</h2>
   <div class="concept">
     <ol class="tight">
-      <li><b>דרישות</b> (5 דק'): פונקציונליות; ולא-פונקציונליות: סקייל, latency, זמינות, עקביות. לשאול, לא להניח.</li>
-      <li><b>הערכות</b>: QPS, אחסון, רוחב פס.</li>
-      <li><b>API ומודל נתונים</b>.</li>
-      <li><b>High-level design</b>: קופסאות וחצים, זרימה מקצה לקצה.</li>
-      <li><b>Deep dive</b>: הצוואר בקבוק העיקרי. sharding, caching, תורים.</li>
-      <li><b>כשלים וטרייד-אופים</b>: מה קורה כשכל רכיב נופל? מה היית עושה אחרת עם פי 10 תנועה?</li>
+      <li><b>Requirements</b> (5 min): functional; and non-functional: scale, latency, availability, consistency. Ask, don't assume.</li>
+      <li><b>Estimates</b>: QPS, storage, bandwidth.</li>
+      <li><b>API and data model</b>.</li>
+      <li><b>High-level design</b>: boxes and arrows, the end-to-end flow.</li>
+      <li><b>Deep dive</b>: the main bottleneck. Sharding, caching, queues.</li>
+      <li><b>Failures and trade-offs</b>: what happens when each component fails? What would you change at 10× the traffic?</li>
     </ol>
-    <div class="note interview"><b>בראיון:</b> לחשוב בקול, לנמק כל בחירה בטרייד-אוף ("בחרתי Cassandra כי הכתיבות פי 100 מהקריאות ואני מוכן לוותר על joins"), ולא לקפוץ לטכנולוגיה לפני שהבנת את הדרישות.</div>
+    <div class="note interview"><b>In the interview:</b> think out loud, justify every choice with a trade-off ("I chose Cassandra because writes are 100× reads and I'm willing to give up joins"), and don't jump to a technology before you understand the requirements.</div>
   </div>
   `,
   exercises: {
     qps: {
-      title: "חישוב QPS",
-      task: String.raw`<p>לשירות 5 מיליון משתמשים פעילים ביום, וכל אחד מבצע בממוצע 40 קריאות API ביום. מה ה-QPS <b>הממוצע</b>? (הנח 86,400 שניות ביום)</p>`,
+      title: "Computing QPS",
+      task: String.raw`<p>A service has 5 million daily active users, and each makes 40 API calls a day on average. What is the <b>average</b> QPS? (Assume 86,400 seconds a day.)</p>`,
       answer: 5e6 * 40 / 86400, tol: 0.02, placeholder: "QPS",
-      solution: String.raw`<p>\(5\times10^6 \times 40 / 86{,}400 \approx 2{,}315\) QPS. עם שיא פי 3: כ-7,000 QPS. אם כל קריאה מפעילה מודל של 20ms על CPU, צריך כ-\(7000\times0.02 = 140\) ליבות בשיא, לפני מרווח ביטחון.</p>`,
+      solution: String.raw`<p>\(5\times10^6 \times 40 / 86{,}400 \approx 2{,}315\) QPS. With a 3× peak: about 7,000 QPS. If each call runs a 20ms model on CPU, you need about \(7000\times0.02 = 140\) cores at peak, before any safety margin.</p>`,
     },
     cache: {
-      title: "Latency ממוצע עם cache",
-      task: String.raw`<p>Hit rate של 90%. קריאה ל-cache: 1ms. ב-miss: קוראים ל-cache (1ms), ואז ל-DB (20ms). מה ה-latency הממוצע ב-ms?</p>`,
+      title: "Average latency with a cache",
+      task: String.raw`<p>A 90% hit rate. A cache read: 1ms. On a miss: read the cache (1ms), then the DB (20ms). What is the average latency in ms?</p>`,
       answer: 3, tol: 0.01, placeholder: "ms",
-      solution: String.raw`<p>\(0.9\times1 + 0.1\times(1+20) = 0.9 + 2.1 = 3\)ms. אם ה-hit rate יורד ל-80%: 5ms, כמעט פי 2. וה-DB מקבל פי 2 עומס. לכן ירידה ב-hit rate היא התרעה חשובה.</p>`,
+      solution: String.raw`<p>\(0.9\times1 + 0.1\times(1+20) = 0.9 + 2.1 = 3\)ms. If the hit rate drops to 80%: 5ms, almost double. And the DB gets twice the load. That is why a drop in hit rate is an important alert.</p>`,
     },
     sla: {
       title: "Error budget",
-      task: String.raw`<p>SLO של 99.9% זמינות. כמה <b>דקות</b> השבתה מותרות בחודש של 30 יום?</p>`,
-      answer: 43.2, tol: 0.01, placeholder: "דקות",
-      solution: String.raw`<p>\(30\times24\times60\times0.001 = 43.2\) דקות. ב-99.99% זה כבר 4.3 דקות, כלומר כל פריסה חייבת להיות בלי downtime. ושים לב: שני שירותים בשרשרת, כל אחד 99.9%, נותנים יחד רק כ-99.8%.</p>`,
+      task: String.raw`<p>An SLO of 99.9% availability. How many <b>minutes</b> of downtime are allowed in a 30-day month?</p>`,
+      answer: 43.2, tol: 0.01, placeholder: "minutes",
+      solution: String.raw`<p>\(30\times24\times60\times0.001 = 43.2\) minutes. At 99.99% it is already 4.3 minutes, so every deploy has to have zero downtime. And note: two services in a chain, each at 99.9%, together give only about 99.8%.</p>`,
     },
   },
   quiz: [
-    { q: "למה שירות צריך להיות stateless כדי לגדול אופקית?",
-      o: ["כדי שכל מופע יוכל לטפל בכל בקשה, ואפשר להוסיף מופעים", "כי שירות stateless תמיד מהיר יותר משירות עם state", "כי אחרת אי אפשר לשים אותו מאחורי load balancer", "כדי לחסוך זיכרון כשיש הרבה מופעים"], a: 0,
-      why: "אם ה-session בזיכרון של מופע מסוים, המשתמש קשור אליו. כשהוא נופל או כשמוסיפים מופעים, ה-state הולך לאיבוד או לא מאוזן." },
-    { q: "מפתח פופולרי ב-cache פג, ו-10,000 בקשות פוגעות ב-DB בבת אחת. איך קוראים לזה ומה עושים?",
-      o: ["Cache stampede; request coalescing ו-TTL עם jitter", "Replication lag; קוראים מה-leader בזמן העומס", "Hot shard; מוסיפים עוד shard ומחלקים מחדש", "Split brain; מוסיפים quorum ל-cluster של ה-cache"], a: 0,
-      why: "Thundering herd על cache. נותנים לבקשה אחת לחשב ולשאר לחכות לתוצאה, ומפזרים את זמני התפוגה." },
-    { q: "משתמש עדכן פרופיל, רענן את הדף, ורואה את הערך הישן. מה הסיבה הסבירה?",
-      o: ["ה-load balancer שלח את העדכון למופע עם קוד ישן", "Replication lag: הקריאה הגיעה ל-replica שעוד לא התעדכן", "ה-DB ביטל את הכתיבה בגלל rollback שקט", "בעיית CORS שחסמה את בקשת העדכון"], a: 1,
-      why: "Async replication. פתרון: read-your-writes: לקרוא מה-leader זמן קצר אחרי כתיבה של אותו משתמש." },
-    { q: "למה מוסיפים jitter ל-exponential backoff?",
-      o: ["כדי שה-retries יגיעו מהר יותר לשרת", "כדי שלקוחות שנכשלו יחד לא ינסו שוב באותו רגע", "כדי לעקוף את ה-rate limiting של השרת", "כדי לשמור על סדר ההודעות בין retries"], a: 1,
-      why: "בלי jitter, כל הלקוחות שנכשלו בשנייה X ינסו שוב יחד בשנייה X+1, X+3… ויפילו את השירות שוב בגלים." },
-    { q: "צריך לשמור הזמנה ב-DB ולפרסם אירוע לקפקא, בלי מצב שבו קורה רק אחד מהם. מה הדפוס?",
-      o: ["לכתוב ל-DB ואז לקפקא, עם rollback ב-catch", "2PC בין Postgres לקפקא עם coordinator", "Transactional outbox: האירוע נכתב לטבלה באותה טרנזקציה", "לכתוב לשניהם במקביל ולבדוק ששניהם הצליחו"], a: 2,
-      why: "כל סדר של שתי כתיבות נפרדות יכול להיכשל באמצע. ה-outbox הופך את זה לטרנזקציה מקומית אחת, והפרסום הוא at-least-once." },
-    { q: "לפי CAP, מה מערכת צריכה לבחור בזמן network partition?",
-      o: ["בין consistency ל-availability", "בין latency ל-throughput", "בין SQL ל-NoSQL", "בין partition tolerance לזמינות"], a: 0,
-      why: "Partitions הם עובדה, לא בחירה. השאלה היא אם לענות עם מידע שאולי ישן (A) או לסרב (C)." },
-    { q: "למה מחיקה מה-cache עדיפה על עדכון ה-cache בזמן כתיבה ל-DB?",
-      o: ["כי מחיקה ב-Redis מהירה יותר מעדכון", "אין הבדל, שתי הגישות שקולות", "כדי לפנות מה-cache ערכים שלא נקראים", "כי עדכונים מקבילים עלולים להשאיר ב-cache ערך ישן"], a: 3,
-      why: "בעדכון יש race: A כותב 1, B כותב 2, B מעדכן cache ל-2, A מעדכן cache ל-1. ה-DB אומר 2 וה-cache 1, עד ה-TTL." },
+    { q: "Why does a service need to be stateless to scale horizontally?",
+      o: ["So any instance can handle any request, and instances can be added", "Because a stateless service is always faster than a stateful one", "Because otherwise it can't sit behind a load balancer", "To save memory when there are many instances"], a: 0,
+      why: "If the session lives in a particular instance's memory, the user is tied to it. When it fails or instances are added, the state is lost or unbalanced." },
+    { q: "A popular cache key expires, and 10,000 requests hit the DB at once. What is it called and what do you do?",
+      o: ["Cache stampede; request coalescing and a TTL with jitter", "Replication lag; read from the leader during the spike", "Hot shard; add another shard and rebalance", "Split brain; add a quorum to the cache cluster"], a: 0,
+      why: "A thundering herd on the cache. Let one request recompute while the rest wait for its result, and spread out the expiry times." },
+    { q: "A user updated their profile, refreshed the page, and sees the old value. What is the likely cause?",
+      o: ["The load balancer sent the update to an instance with old code", "Replication lag: the read hit a replica that hadn't caught up", "The DB discarded the write because of a silent rollback", "A CORS problem that blocked the update request"], a: 1,
+      why: "Async replication. The fix: read-your-writes: read from the leader for a short time after the same user writes." },
+    { q: "Why add jitter to exponential backoff?",
+      o: ["So retries reach the server faster", "So clients that failed together don't retry at the same moment", "To get around the server's rate limiting", "To preserve message order between retries"], a: 1,
+      why: "Without jitter, every client that failed at second X retries together at X+1, X+3… and knocks the service over again in waves." },
+    { q: "You need to save an order in the DB and publish an event to Kafka, never ending up with just one of them. Which pattern?",
+      o: ["Write to the DB then to Kafka, with a rollback in the catch", "2PC between Postgres and Kafka with a coordinator", "Transactional outbox: the event is written to a table in the same transaction", "Write to both in parallel and check both succeeded"], a: 2,
+      why: "Any ordering of two separate writes can fail in the middle. The outbox turns it into one local transaction, and publishing is at-least-once." },
+    { q: "According to CAP, what must a system choose during a network partition?",
+      o: ["Between consistency and availability", "Between latency and throughput", "Between SQL and NoSQL", "Between partition tolerance and availability"], a: 0,
+      why: "Partitions are a fact, not a choice. The question is whether to answer with possibly stale data (A) or refuse (C)." },
+    { q: "Why is deleting from the cache better than updating the cache when writing to the DB?",
+      o: ["Because deleting in Redis is faster than updating", "There is no difference, the two approaches are equivalent", "To evict values that aren't being read", "Because concurrent updates can leave a stale value in the cache"], a: 3,
+      why: "Updating has a race: A writes 1, B writes 2, B updates the cache to 2, A updates the cache to 1. The DB says 2 and the cache says 1, until the TTL." },
   ],
   open: [
-    { q: "תכנן שירות שמחזיר תחזית של מודל ML ל-10,000 בקשות בשנייה עם p99 של 50ms.",
-      a: String.raw`<ol class="tight"><li><b>הבהרות</b>: גודל המודל, CPU או GPU, features: מגיעים בבקשה או צריך לשלוף, עד כמה התוצאה תלויה בהקשר (אפשר cache?).</li>
-      <li><b>ארכיטקטורה</b>: LB (least-connections) ← שירות inference stateless ב-Kubernetes עם HPA לפי CPU/QPS ← feature store online (Redis) ← שרת מודל עם dynamic batching אם GPU.</li>
-      <li><b>Latency</b>: תקציב לכל שלב; שליפת features במקביל (batch get); מודל נטען בעלייה; readiness probe; quantization/ONNX; cache לתחזיות של קלטים חוזרים.</li>
-      <li><b>קיבולת</b>: אם מופע עושה 500 RPS ב-p99 התקין, צריך כ-20 מופעים + 30–50% מרווח, בכמה AZ.</li>
-      <li><b>Resilience</b>: timeout לשליפת features עם ברירת מחדל, fallback (מודל פשוט/חוק) אם המודל לא עונה, circuit breaker, rate limiting.</li>
-      <li><b>תפעול</b>: canary לגרסאות מודל, מדדי RED + drift, logging של features ותחזיות (async, דרך Kafka) לאימון הבא.</li></ol>` },
-    { q: "מה זה idempotency, ואיך מממשים אותו ב-API של תשלומים?",
-      a: String.raw`<p>פעולה אידמפוטנטית: ביצוע שלה פעמיים שקול לביצוע פעם אחת. חיוני כי ברשת אין "exactly once": לקוח שקיבל timeout לא יודע אם הבקשה עברה, ושולח שוב.</p>
-      <p><b>מימוש:</b> הלקוח מייצר <code>Idempotency-Key</code> (UUID) לכל פעולה לוגית ושולח בכל retry. השרת, בטרנזקציה: אם המפתח קיים, מחזיר את התגובה השמורה; אם לא, מבצע, שומר תוצאה + מפתח (unique constraint) ומחזיר. לטפל בבקשה מקבילה עם אותו מפתח (lock או סטטוס "בתהליך"), ולתת למפתחות TTL.</p>
-      <p>אותו עיקרון בצרכני Kafka ובאקטיביטיז של Temporal: dedup לפי מזהה ייחודי של ההודעה/הפעולה.</p>` },
-    { q: "ה-DB הוא צוואר הבקבוק. מה הצעדים, לפי הסדר?",
-      a: String.raw`<ol class="tight"><li><b>למדוד</b>: אילו שאילתות (pg_stat_statements), קריאות או כתיבות, CPU, IO או locks.</li>
-      <li><b>שאילתות ואינדקסים</b>: EXPLAIN, אינדקסים חסרים, N+1 queries, pagination נכון. הכי זול והכי משפיע.</li>
+    { q: "Design a service that returns an ML model's prediction for 10,000 requests per second with a p99 of 50ms.",
+      a: String.raw`<ol class="tight"><li><b>Clarify</b>: model size, CPU or GPU, features: do they arrive with the request or need to be fetched, and how much does the result depend on context (can you cache?).</li>
+      <li><b>Architecture</b>: LB (least-connections) → a stateless inference service on Kubernetes with HPA on CPU/QPS → an online feature store (Redis) → a model server with dynamic batching if on GPU.</li>
+      <li><b>Latency</b>: a budget per stage; fetch features in parallel (batch get); load the model at startup; a readiness probe; quantization/ONNX; a cache for predictions on repeated inputs.</li>
+      <li><b>Capacity</b>: if one instance handles 500 RPS at a healthy p99, you need about 20 instances + 30–50% headroom, across several AZs.</li>
+      <li><b>Resilience</b>: a timeout on feature fetching with defaults, a fallback (a simple model/rule) if the model doesn't answer, a circuit breaker, rate limiting.</li>
+      <li><b>Operations</b>: canaries for model versions, RED metrics + drift, logging features and predictions (async, via Kafka) for the next training run.</li></ol>` },
+    { q: "What is idempotency, and how do you implement it in a payments API?",
+      a: String.raw`<p>An idempotent operation: doing it twice is the same as doing it once. Essential because on a network there is no "exactly once": a client that got a timeout doesn't know whether the request went through, and sends it again.</p>
+      <p><b>Implementation:</b> the client generates an <code>Idempotency-Key</code> (a UUID) per logical operation and sends it on every retry. The server, in a transaction: if the key exists, return the stored response; if not, execute, store the result + key (unique constraint) and return. Handle a concurrent request with the same key (a lock or an "in progress" status), and give keys a TTL.</p>
+      <p>The same principle applies to Kafka consumers and to Temporal activities: dedup by the unique ID of the message/operation.</p>` },
+    { q: "The DB is the bottleneck. What are the steps, in order?",
+      a: String.raw`<ol class="tight"><li><b>Measure</b>: which queries (pg_stat_statements), reads or writes, CPU, IO or locks.</li>
+      <li><b>Queries and indexes</b>: EXPLAIN, missing indexes, N+1 queries, proper pagination. The cheapest and most effective.</li>
       <li><b>Connection pooling</b> (PgBouncer).</li>
-      <li><b>Caching</b> לקריאות חמות.</li>
-      <li><b>Read replicas</b> אם עומס הקריאות שולט.</li>
-      <li><b>Vertical scaling</b>: לפעמים הדרך הכי זולה.</li>
-      <li><b>הפרדת workloads</b>: אנליטיקה ל-warehouse; כתיבות מאסיביות דרך תור.</li>
-      <li><b>Sharding</b>: רק כשאין ברירה, עם shard key שנבחר בקפידה.</li></ol>` },
+      <li><b>Caching</b> for hot reads.</li>
+      <li><b>Read replicas</b> if read load dominates.</li>
+      <li><b>Vertical scaling</b>: sometimes the cheapest option.</li>
+      <li><b>Separating workloads</b>: analytics to a warehouse; massive writes through a queue.</li>
+      <li><b>Sharding</b>: only when there is no other choice, with a carefully chosen shard key.</li></ol>` },
   ],
 });
 
@@ -232,22 +232,22 @@ G.chapter({
 G.widget("hashring", (el) => {
   el.className = "widget";
   el.innerHTML = String.raw`
-    <h3>Consistent hashing מול modulo</h3>
-    <div class="sub">2,000 מפתחות מפוזרים על שרתים. לחץ "הוסף שרת" וראה כמה מפתחות נאלצים לעבור שרת, בכל אחת מהשיטות. בשיטת modulo \(\text{hash}(k) \bmod N\), כמעט הכול זז.</div>
-    <svg viewBox="0 0 400 200" role="img" aria-label="טבעת hash"></svg>
+    <h3>Consistent hashing vs modulo</h3>
+    <div class="sub">2,000 keys spread over servers. Press "Add server" and see how many keys have to move to a different server under each method. With modulo, \(\text{hash}(k) \bmod N\), almost everything moves.</div>
+    <svg viewBox="0 0 400 200" role="img" aria-label="A hash ring"></svg>
     <div class="ctrl">
-      <label>שרתים <span class="val" data-s="n"></span></label>
-      <label>Virtual nodes לשרת <input type="range" min="1" max="100" step="1" value="50"><output></output></label>
+      <label>Servers <span class="val" data-s="n"></span></label>
+      <label>Virtual nodes per server <input type="range" min="1" max="100" step="1" value="50"><output></output></label>
       <span class="btn-row start" style="flex:1 1 auto">
-        <button type="button" class="btn primary small" data-a="add">+ הוסף שרת</button>
-        <button type="button" class="btn ghost small" data-a="rm">− הסר שרת</button>
+        <button type="button" class="btn primary small" data-a="add">+ Add server</button>
+        <button type="button" class="btn ghost small" data-a="rm">− Remove server</button>
       </span>
     </div>
     <div class="stats">
-      <div class="stat"><b data-s="mod"></b><small>זזו ב-modulo</small></div>
-      <div class="stat"><b data-s="ch"></b><small>זזו ב-consistent hashing</small></div>
-      <div class="stat"><b data-s="ideal"></b><small>המינימום התיאורטי \(1/N\)</small></div>
-      <div class="stat"><b data-s="bal"></b><small>עומס על השרת הכי עמוס (מול ממוצע)</small></div>
+      <div class="stat"><b data-s="mod"></b><small>Moved with modulo</small></div>
+      <div class="stat"><b data-s="ch"></b><small>Moved with consistent hashing</small></div>
+      <div class="stat"><b data-s="ideal"></b><small>The theoretical minimum \(1/N\)</small></div>
+      <div class="stat"><b data-s="bal"></b><small>Load on the busiest server (vs average)</small></div>
     </div>`;
   const svg = el.querySelector("svg");
   const vIn = el.querySelector("input");
@@ -255,7 +255,7 @@ G.widget("hashring", (el) => {
   const COLS = ["var(--accent)", "var(--warm)", "var(--ok)", "var(--bad)", "var(--cool)", "var(--ink-soft)", "#9b59b6", "#16a085", "#d35400", "#7f8c8d"];
   const h32 = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return h >>> 0; };
   const keys = Array.from({ length: 2000 }, (_, i) => h32("key-" + i));
-  let N = 4, prev = null;
+  let N = 4;
   function ring(n, v) {
     const pts = [];
     for (let s = 0; s < n; s++) for (let j = 0; j < v; j++) pts.push([h32(`srv-${s}-vn-${j}`), s]);
@@ -299,7 +299,7 @@ G.widget("hashring", (el) => {
       const hh = l / keys.length * 150 * Math.min(N, 6) / 2;
       g += `<rect x="${215 + s * (bw + 4)}" y="${180 - hh}" width="${bw}" height="${hh}" rx="3" fill="${COLS[s % COLS.length]}"/>`;
     });
-    g += `<text x="300" y="196" class="d-small" text-anchor="middle">מפתחות לשרת</text>`;
+    g += `<text x="300" y="196" class="d-small" text-anchor="middle">keys per server</text>`;
     svg.innerHTML = g;
   }
   el.querySelector('[data-a="add"]').addEventListener("click", () => { if (N >= 10) return; const before = Object.assign(compute(N), { n: N }); N++; draw(before); });

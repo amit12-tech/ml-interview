@@ -2,58 +2,58 @@
 G.chapter({
   id: "calculus",
   group: "math",
-  title: "חדו״א ואופטימיזציה",
-  sub: "נגזרות, גרדיאנט, כלל השרשרת, Gradient Descent, Adam ו-convexity",
-  intro: String.raw`"אימון מודל" זה שם יפה ל"מציאת המינימום של פונקציה". הפרק הזה מסביר איך מוצאים אותו כשיש מיליארד משתנים, ולמה זה לפעמים נכשל.`,
+  title: "Calculus and Optimization",
+  sub: "Derivatives, gradients, the chain rule, gradient descent, Adam and convexity",
+  intro: String.raw`"Training a model" is a fancy name for "finding the minimum of a function". This chapter explains how you find it when there are a billion variables, and why it sometimes fails.`,
   html: String.raw`
-  <h2>נגזרת וגרדיאנט</h2>
+  <h2>Derivatives and gradients</h2>
   <div class="concept">
-    <h3>נגזרת <span class="en">· Derivative</span></h3>
-    <p>\(f'(x)\) אומרת כמה \(f\) משתנה כשמזיזים את \(x\) קצת: השיפוע. במינימום (או מקסימום) השיפוע אפס.</p>
+    <h3>Derivative</h3>
+    <p>\(f'(x)\) tells you how much \(f\) changes when you nudge \(x\) a little: the slope. At a minimum (or maximum) the slope is zero.</p>
     <div class="table-wrap"><table>
-      <thead><tr><th>פונקציה</th><th>נגזרת</th><th>איפה תפגוש אותה</th></tr></thead>
+      <thead><tr><th>Function</th><th>Derivative</th><th>Where you'll meet it</th></tr></thead>
       <tbody>
         <tr><td>\(x^n\)</td><td>\(n x^{n-1}\)</td><td>MSE</td></tr>
         <tr><td>\(e^x\)</td><td>\(e^x\)</td><td>softmax</td></tr>
         <tr><td>\(\ln x\)</td><td>\(1/x\)</td><td>log-loss, cross-entropy</td></tr>
-        <tr><td>\(\sigma(x) = \frac{1}{1+e^{-x}}\)</td><td>\(\sigma(x)(1-\sigma(x))\)</td><td>logistic regression, gates ב-LSTM</td></tr>
+        <tr><td>\(\sigma(x) = \frac{1}{1+e^{-x}}\)</td><td>\(\sigma(x)(1-\sigma(x))\)</td><td>logistic regression, LSTM gates</td></tr>
         <tr><td>\(\tanh x\)</td><td>\(1 - \tanh^2 x\)</td><td>RNN</td></tr>
-        <tr><td>\(\mathrm{ReLU}(x) = \max(0,x)\)</td><td>\(1\) אם \(x>0\), אחרת \(0\)</td><td>כמעט כל רשת עמוקה</td></tr>
+        <tr><td>\(\mathrm{ReLU}(x) = \max(0,x)\)</td><td>\(1\) if \(x>0\), otherwise \(0\)</td><td>almost every deep network</td></tr>
       </tbody>
     </table></div>
-    <div class="note interview"><b>בראיון:</b> הנגזרת של sigmoid היא לכל היותר \(0.25\) (ב-\(x=0\)). מכפילים 20 כאלה בשכבות עמוקות ומקבלים \(0.25^{20}\approx 10^{-12}\). זה ה-<b>vanishing gradient</b>, והסיבה ש-ReLU החליף את sigmoid בשכבות הנסתרות.</div>
+    <div class="note interview"><b>In the interview:</b> the derivative of sigmoid is at most \(0.25\) (at \(x=0\)). Multiply 20 of those through deep layers and you get \(0.25^{20}\approx 10^{-12}\). That is the <b>vanishing gradient</b>, and the reason ReLU replaced sigmoid in hidden layers.</div>
   </div>
 
   <div class="concept">
-    <h3>גרדיאנט <span class="en">· Gradient</span></h3>
-    <p>כשיש הרבה משתנים, לוקחים נגזרת חלקית לפי כל אחד ומסדרים בווקטור:</p>
+    <h3>Gradient</h3>
+    <p>With many variables, take the partial derivative with respect to each one and arrange them in a vector:</p>
     <div class="math">\[ \nabla f(w) = \left( \frac{\partial f}{\partial w_1}, \dots, \frac{\partial f}{\partial w_d} \right) \]</div>
-    <p>הגרדיאנט מצביע לכיוון <b>העלייה החדה ביותר</b>. לכן כדי לרדת הולכים נגדו. הוא ניצב לקווי הגובה של הפונקציה.</p>
-    <div class="note analogy"><b>אנלוגיה:</b> אתה על הר בערפל ורואה רק את השיפוע מתחת לרגליים. צעד קטן במורד, בודק שוב, עוד צעד. זה gradient descent.</div>
+    <p>The gradient points in the direction of <b>steepest ascent</b>, so to go down you move against it. It is perpendicular to the function's contour lines.</p>
+    <div class="note analogy"><b>Analogy:</b> you are on a mountain in fog and can only see the slope under your feet. Take a small step downhill, check again, take another step. That is gradient descent.</div>
   </div>
 
-  <h2>כלל השרשרת: הבסיס של Backprop</h2>
+  <h2>The chain rule: the basis of backprop</h2>
   <div class="concept">
     <div class="math">\[ \frac{d}{dx} f(g(x)) = f'(g(x))\cdot g'(x) \qquad \frac{\partial L}{\partial w} = \frac{\partial L}{\partial \hat y}\cdot\frac{\partial \hat y}{\partial z}\cdot\frac{\partial z}{\partial w} \]</div>
-    <p>רשת נוירונים היא הרכבה של הרבה פונקציות. <b>Backpropagation</b> הוא פשוט כלל השרשרת שמחושב מהסוף להתחלה, תוך שמירת תוצאות ביניים מה-forward pass כדי לא לחשב פעמיים (dynamic programming).</p>
-    <h4>הדוגמה שכדאי לדעת לגזור בעל פה</h4>
+    <p>A neural network is a composition of many functions. <b>Backpropagation</b> is simply the chain rule computed from the end back to the start, reusing intermediate results from the forward pass so nothing is computed twice (dynamic programming).</p>
+    <h4>The example worth knowing how to derive by heart</h4>
     <p>Logistic regression: \(z = w\cdot x + b\), \(\hat y = \sigma(z)\), \(L = -[y\ln\hat y + (1-y)\ln(1-\hat y)]\).</p>
     <div class="math">\[ \frac{\partial L}{\partial z} = \hat y - y \quad\Rightarrow\quad \frac{\partial L}{\partial w} = (\hat y - y)\,x \]</div>
-    <p>התוצאה יפה ופשוטה: "השגיאה כפול הקלט". אותו דבר בדיוק יוצא ל-softmax עם cross-entropy: \(\partial L/\partial z = p - y\).</p>
-    <div class="note ee"><b>מהתואר בחשמל:</b> זה כמו חישוב רגישות בגרף זרימת אותות. Autograd ב-PyTorch בונה את הגרף בזמן ה-forward, ו-<code>.backward()</code> עובר עליו הפוך.</div>
+    <p>The result is neat and simple: "the error times the input". Exactly the same thing comes out for softmax with cross-entropy: \(\partial L/\partial z = p - y\).</p>
+    <div class="note ee"><b>From your EE degree:</b> it is like computing sensitivities in a signal-flow graph. Autograd in PyTorch builds the graph during the forward pass, and <code>.backward()</code> walks it in reverse.</div>
   </div>
 
   <div data-ex="chain"></div>
   <div data-ex="sig"></div>
 
-  <h2>Gradient Descent</h2>
+  <h2>Gradient descent</h2>
   <div class="concept">
     <div class="math">\[ w_{t+1} = w_t - \eta\,\nabla L(w_t) \]</div>
-    <p>\(\eta\) הוא ה-<b>learning rate</b>, ההיפר-פרמטר הכי חשוב באימון.</p>
+    <p>\(\eta\) is the <b>learning rate</b>, the most important hyperparameter in training.</p>
     <ul class="tight">
-      <li><b>קטן מדי</b>: מתכנס, אבל לאט מאוד, ועלול להיתקע.</li>
-      <li><b>גדול מדי</b>: קופץ מצד לצד (oscillation), ואם גדול עוד יותר, מתבדר (ה-loss הופך ל-NaN).</li>
-      <li>לפונקציה ריבועית \(\frac{a}{2}w^2\) הצעד יציב רק אם \(\eta < 2/a\). בכמה מימדים, ה-\(a\) הגדול (העקמומיות החדה ביותר) קובע את התקרה, והקטן קובע כמה לאט נתקדם. היחס ביניהם הוא <b>condition number</b>, ולכן נרמול features מאיץ אימון.</li>
+      <li><b>Too small</b>: converges, but very slowly, and may get stuck.</li>
+      <li><b>Too large</b>: bounces from side to side (oscillation), and if larger still, it diverges (the loss turns into NaN).</li>
+      <li>For a quadratic \(\frac{a}{2}w^2\) a step is stable only if \(\eta < 2/a\). In several dimensions the largest \(a\) (the sharpest curvature) sets the ceiling, and the smallest one sets how slowly you progress. The ratio between them is the <b>condition number</b>, which is why normalizing features speeds up training.</li>
     </ul>
   </div>
 
@@ -62,100 +62,100 @@ G.chapter({
   <div data-ex="maxlr"></div>
 
   <div class="concept">
-    <h3>Batch, Mini-batch ו-SGD</h3>
+    <h3>Batch, mini-batch and SGD</h3>
     <div class="table-wrap"><table>
-      <thead><tr><th>שיטה</th><th>גרדיאנט מחושב על</th><th>יתרון</th><th>חיסרון</th></tr></thead>
+      <thead><tr><th>Method</th><th>Gradient computed on</th><th>Pro</th><th>Con</th></tr></thead>
       <tbody>
-        <tr><td><b>Batch GD</b></td><td>כל הנתונים</td><td>כיוון מדויק</td><td>איטי, לא נכנס לזיכרון</td></tr>
-        <tr><td><b>SGD</b></td><td>דוגמה אחת</td><td>זול, הרעש עוזר לצאת ממינימום מקומי</td><td>רועש מאוד, לא מנצל GPU</td></tr>
-        <tr><td><b>Mini-batch</b></td><td>32–4096 דוגמאות</td><td>האיזון: מקבילי על GPU, רעש סביר</td><td>עוד היפר-פרמטר</td></tr>
+        <tr><td><b>Batch GD</b></td><td>All the data</td><td>Exact direction</td><td>Slow, doesn't fit in memory</td></tr>
+        <tr><td><b>SGD</b></td><td>One sample</td><td>Cheap, the noise helps escape local minima</td><td>Very noisy, doesn't use the GPU well</td></tr>
+        <tr><td><b>Mini-batch</b></td><td>32–4096 samples</td><td>The balance: parallel on GPU, reasonable noise</td><td>One more hyperparameter</td></tr>
       </tbody>
     </table></div>
-    <p><b>Epoch</b> = מעבר אחד על כל הנתונים. עם 1M דוגמאות ו-batch של 1000, epoch = 1000 צעדים.</p>
+    <p><b>Epoch</b> = one pass over all the data. With 1M samples and a batch of 1000, an epoch is 1000 steps.</p>
   </div>
 
   <div class="concept">
-    <h3>Optimizers מודרניים</h3>
+    <h3>Modern optimizers</h3>
     <ul class="tight">
-      <li><b>Momentum</b>: ממוצע נע של הגרדיאנטים. כמו כדור שמתגלגל: מחליק על רעש ומאיץ בעמקים ארוכים.</li>
-      <li><b>RMSProp</b>: מחלק כל רכיב בשורש ממוצע הריבועים שלו, כך שלכל פרמטר learning rate משלו.</li>
-      <li><b>Adam</b> = Momentum + RMSProp + bias correction. ברירת המחדל כמעט בכל מקום. <b>AdamW</b> מפריד את ה-weight decay מהעדכון, והוא הסטנדרט לאימון Transformers.</li>
-      <li><b>LR schedule</b>: warmup בהתחלה (כדי שהסטטיסטיקות של Adam יתייצבו), ואז decay (cosine או linear).</li>
+      <li><b>Momentum</b>: a moving average of the gradients. Like a rolling ball: it smooths over noise and speeds up in long valleys.</li>
+      <li><b>RMSProp</b>: divides each component by the root of its mean square, so every parameter gets its own learning rate.</li>
+      <li><b>Adam</b> = Momentum + RMSProp + bias correction. The default almost everywhere. <b>AdamW</b> decouples weight decay from the update, and it is the standard for training Transformers.</li>
+      <li><b>LR schedule</b>: warmup at the start (so Adam's statistics settle), then decay (cosine or linear).</li>
     </ul>
     <div class="math">\[ m_t = \beta_1 m_{t-1} + (1-\beta_1)g_t \qquad v_t = \beta_2 v_{t-1} + (1-\beta_2)g_t^2 \qquad w \leftarrow w - \eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon} \]</div>
   </div>
 
-  <h2>Convexity ומה קורה ברשתות עמוקות</h2>
+  <h2>Convexity, and what happens in deep networks</h2>
   <div class="concept">
-    <p>פונקציה <b>קמורה</b> (convex) היא "קערה": כל מינימום מקומי הוא גלובלי. Linear regression עם MSE ו-logistic regression הן קמורות, ולכן GD מוצא את הפתרון הטוב ביותר.</p>
-    <p>רשתות נוירונים <b>לא קמורות</b>. בפועל, במימדים גבוהים הבעיה העיקרית היא לא מינימום מקומי אלא <b>נקודות אוכף</b> (saddle points) ואזורים שטוחים. Momentum ו-SGD רועש עוזרים לעבור אותם. ומינימום "רחב" נוטה להכליל טוב יותר ממינימום "חד".</p>
-    <div class="note interview"><b>בראיון:</b> "ה-loss יורד ואז קופץ ל-NaN. מה תבדוק?" learning rate גבוה מדי; exploding gradients (פתרון: gradient clipping); חלוקה באפס או \(\log 0\) (הוסף \(\epsilon\), השתמש ב-<code>log_softmax</code>); נתונים לא מנורמלים או עם ערכים חריגים; overflow ב-fp16 (loss scaling או bf16).</div>
+    <p>A <b>convex</b> function is a "bowl": every local minimum is global. Linear regression with MSE and logistic regression are convex, so GD finds the best solution.</p>
+    <p>Neural networks are <b>non-convex</b>. In practice, in high dimensions the main problem is not local minima but <b>saddle points</b> and flat regions. Momentum and noisy SGD help get through them. And a "wide" minimum tends to generalize better than a "sharp" one.</p>
+    <div class="note interview"><b>In the interview:</b> "The loss goes down and then jumps to NaN. What do you check?" A learning rate that is too high; exploding gradients (fix: gradient clipping); division by zero or \(\log 0\) (add \(\epsilon\), use <code>log_softmax</code>); unnormalized data or outliers; fp16 overflow (loss scaling or bf16).</div>
   </div>
   `,
   exercises: {
     chain: {
-      title: "כלל השרשרת",
-      task: String.raw`<p>\(f(x) = (3x+1)^2\). מה \(f'(1)\)?</p>`,
+      title: "Chain rule",
+      task: String.raw`<p>\(f(x) = (3x+1)^2\). What is \(f'(1)\)?</p>`,
       answer: 24, tol: 0,
-      hint: String.raw`<p>הפונקציה החיצונית \(u^2\) והפנימית \(3x+1\).</p>`,
-      solution: String.raw`<p>\(f'(x) = 2(3x+1)\cdot 3\). ב-\(x=1\): \(2\cdot4\cdot3 = 24\).</p>`,
+      hint: String.raw`<p>The outer function is \(u^2\) and the inner one is \(3x+1\).</p>`,
+      solution: String.raw`<p>\(f'(x) = 2(3x+1)\cdot 3\). At \(x=1\): \(2\cdot4\cdot3 = 24\).</p>`,
     },
     sig: {
-      title: "הנגזרת של sigmoid",
-      task: String.raw`<p>\(\sigma(0) = 0.5\). מה הערך של \(\sigma'(0)\)?</p>`,
+      title: "The derivative of sigmoid",
+      task: String.raw`<p>\(\sigma(0) = 0.5\). What is \(\sigma'(0)\)?</p>`,
       answer: 0.25, tol: 0.001,
-      solution: String.raw`<p>\(\sigma'(x) = \sigma(x)(1-\sigma(x)) = 0.5\cdot0.5 = 0.25\). זה המקסימום של הנגזרת, ולכן שרשרת של sigmoid-ים מכווצת גרדיאנטים לפחות פי 4 בכל שכבה.</p>`,
+      solution: String.raw`<p>\(\sigma'(x) = \sigma(x)(1-\sigma(x)) = 0.5\cdot0.5 = 0.25\). That is the maximum of the derivative, so a chain of sigmoids shrinks gradients by at least 4× per layer.</p>`,
     },
     step: {
-      title: "צעד אחד של GD",
-      task: String.raw`<p>\(L(w) = (w-3)^2\), מתחילים ב-\(w_0 = 0\) עם \(\eta = 0.1\). מה \(w_1\)?</p>`,
+      title: "One GD step",
+      task: String.raw`<p>\(L(w) = (w-3)^2\), starting at \(w_0 = 0\) with \(\eta = 0.1\). What is \(w_1\)?</p>`,
       answer: 0.6, tol: 0.001,
-      hint: String.raw`<p>\(L'(w) = 2(w-3)\). הצב ב-\(w_0\) ואז \(w_1 = w_0 - \eta L'(w_0)\).</p>`,
-      solution: String.raw`<p>\(L'(0) = -6\). \(w_1 = 0 - 0.1\cdot(-6) = 0.6\). התקדמנו לכיוון המינימום ב-3. בכל צעד המרחק מהמינימום מוכפל ב-\(1 - 2\eta = 0.8\).</p>`,
+      hint: String.raw`<p>\(L'(w) = 2(w-3)\). Plug in \(w_0\), then \(w_1 = w_0 - \eta L'(w_0)\).</p>`,
+      solution: String.raw`<p>\(L'(0) = -6\). \(w_1 = 0 - 0.1\cdot(-6) = 0.6\). We moved toward the minimum at 3. At each step the distance to the minimum is multiplied by \(1 - 2\eta = 0.8\).</p>`,
     },
     maxlr: {
-      title: "ה-learning rate המקסימלי",
-      task: String.raw`<p>\(L(w) = 2w^2\). מעל איזה \(\eta\) ה-GD מתבדר?</p>`,
+      title: "The maximum learning rate",
+      task: String.raw`<p>\(L(w) = 2w^2\). Above which \(\eta\) does GD diverge?</p>`,
       answer: 0.5, tol: 0.001,
-      hint: String.raw`<p>\(w_{t+1} = w_t - \eta\cdot 4w_t = (1-4\eta)w_t\). מתי \(|1-4\eta| > 1\)?</p>`,
-      solution: String.raw`<p>\(|1-4\eta| < 1 \iff 0 < \eta < 0.5\). כלומר \(\eta < 2/a\) עם \(a = L'' = 4\). ב-\(\eta = 0.25\) מגיעים למינימום בצעד אחד; בין 0.25 ל-0.5 יש תנודות שדועכות.</p>`,
+      hint: String.raw`<p>\(w_{t+1} = w_t - \eta\cdot 4w_t = (1-4\eta)w_t\). When is \(|1-4\eta| > 1\)?</p>`,
+      solution: String.raw`<p>\(|1-4\eta| < 1 \iff 0 < \eta < 0.5\). In other words \(\eta < 2/a\) with \(a = L'' = 4\). At \(\eta = 0.25\) you reach the minimum in one step; between 0.25 and 0.5 there are oscillations that die out.</p>`,
     },
   },
   quiz: [
-    { q: "לאיזה כיוון מצביע הגרדיאנט?",
-      o: ["לכיוון המינימום הקרוב", "לכיוון העלייה החדה ביותר", "במקביל לקווי הגובה", "לכיוון הראשית"], a: 1,
-      why: "הגרדיאנט מצביע לעלייה החדה ביותר וניצב לקווי הגובה. לכן GD זז נגדו." },
-    { q: "ה-loss קופץ מעלה ומטה ולא יורד. מה הצעד הראשון?",
-      o: ["להגדיל את ה-learning rate", "להוסיף עוד שכבות", "להקטין את ה-learning rate", "להגדיל את ה-dropout"], a: 2,
-      why: "תנודות הן הסימן הקלאסי ל-learning rate גדול מדי: כל צעד חוצה את העמק לצד השני." },
-    { q: String.raw`מה הגרדיאנט של cross-entropy עם softmax לפי ה-logits \(z\)?`,
+    { q: "Which direction does the gradient point in?",
+      o: ["Toward the nearest minimum", "The direction of steepest ascent", "Parallel to the contour lines", "Toward the origin"], a: 1,
+      why: "The gradient points to the steepest ascent and is perpendicular to the contour lines. That is why GD moves against it." },
+    { q: "The loss jumps up and down and doesn't decrease. What is the first step?",
+      o: ["Increase the learning rate", "Add more layers", "Decrease the learning rate", "Increase dropout"], a: 2,
+      why: "Oscillation is the classic sign of a learning rate that is too large: every step overshoots to the other side of the valley." },
+    { q: String.raw`What is the gradient of cross-entropy with softmax with respect to the logits \(z\)?`,
       o: [String.raw`\(p - y\)`, String.raw`\(y\log p\)`, String.raw`\(p(1-p)\)`, String.raw`\(e^z\)`], a: 0,
-      why: "התחזית פחות האמת. הפשטות הזו היא חלק מהסיבה שמשלבים softmax ו-cross-entropy בפונקציה אחת." },
-    { q: "למה ReLU החליף את sigmoid בשכבות נסתרות?",
-      o: ["כי הפלט שלו הוא הסתברות, וזה נוח ל-loss", "כי הוא גזיר וחלק בכל נקודה, כולל באפס", "כי הוא חסום, ולכן האקטיבציות לא מתפוצצות", "כי הנגזרת שלו 1 בצד החיובי, אז הגרדיאנט לא דועך"], a: 3,
-      why: String.raw`הנגזרת של sigmoid היא לכל היותר 0.25 ומכווצת את הגרדיאנט בכל שכבה. ReLU מעביר אותו כמו שהוא (ולמעשה אינו גזיר ב-0).` },
-    { q: "מה היתרון של mini-batch על פני batch GD מלא?",
-      o: ["הגרדיאנט שלו מדויק יותר, ולכן מגיע למינימום הגלובלי", "צעדים זולים ומקביליים על GPU, והרעש עוזר לצאת מאזורים שטוחים", "הוא לא צריך learning rate, הצעד נקבע לפי גודל ה-batch", "הוא עובר על כל הנתונים בכל צעד, ולכן לא צריך epochs"], a: 1,
-      why: "גרדיאנט על batch הוא אומדן רועש אך חסר הטיה של הגרדיאנט המלא, בעלות קטנה בהרבה." },
-    { q: "מה Adam מוסיף על פני SGD רגיל?",
-      o: ["ממוצע נע של הגרדיאנט ושל ריבועו, וקצב למידה לכל פרמטר", "חישוב Hessian מלא כדי לקחת צעד ניוטון מדויק", "רגולריזציית L1 מובנית שמאפסת משקלים לא חשובים", "חיפוש אקראי של משקלים, בלי צורך בגרדיאנטים"], a: 0,
-      why: "Momentum (מומנט ראשון) ו-RMSProp (מומנט שני), עם תיקון הטיה. Hessian מלא יקר מדי לרשתות גדולות." },
+      why: "The prediction minus the truth. This simplicity is part of why softmax and cross-entropy are fused into one function." },
+    { q: "Why did ReLU replace sigmoid in hidden layers?",
+      o: ["Its output is a probability, which suits the loss", "It is smooth and differentiable everywhere, including at 0", "It is bounded, so activations can't explode", "Its derivative is 1 on the positive side, so gradients don't decay"], a: 3,
+      why: String.raw`The derivative of sigmoid is at most 0.25 and shrinks the gradient at every layer. ReLU passes it through unchanged (and is in fact not differentiable at 0).` },
+    { q: "What is the advantage of mini-batch over full batch GD?",
+      o: ["Its gradient is more exact, so it reaches the global minimum", "Cheap, parallel steps on GPU, and the noise helps escape flat regions", "It needs no learning rate: the step is set by the batch size", "It sees all the data at every step, so no epochs are needed"], a: 1,
+      why: "A batch gradient is a noisy but unbiased estimate of the full gradient, at a much smaller cost." },
+    { q: "What does Adam add on top of plain SGD?",
+      o: ["Moving averages of the gradient and its square, and a per-parameter rate", "A full Hessian to take an exact Newton step", "Built-in L1 regularization that zeroes unimportant weights", "A random search over weights, with no gradients needed"], a: 0,
+      why: "Momentum (first moment) and RMSProp (second moment), with bias correction. A full Hessian is far too expensive for large networks." },
   ],
   open: [
-    { q: "הסבר את Backpropagation למישהו שמכיר רק חדו״א בסיסי.",
-      a: String.raw`<p>רשת היא שרשרת של פונקציות: קלט → שכבה → אקטיבציה → … → loss. רוצים לדעת איך כל משקל משפיע על ה-loss.</p>
-      <p><b>Forward:</b> מחשבים את הפלט ושומרים את כל ערכי הביניים. <b>Backward:</b> מתחילים מ-\(\partial L/\partial L = 1\) והולכים אחורה. בכל צומת מכפילים את הגרדיאנט שהגיע מלמעלה בנגזרת המקומית (כלל השרשרת), ומעבירים הלאה. כך מקבלים את כל הגרדיאנטים במעבר אחד, בעלות דומה ל-forward.</p>
-      <p>אחר כך ה-optimizer מעדכן: \(w \leftarrow w - \eta\nabla L\).</p>` },
-    { q: "האימון מתכנס לאט מאוד. מה היית בודק ומשנה?",
-      a: String.raw`<ul class="tight"><li><b>נרמול:</b> features בסקאלות שונות יוצרים condition number גבוה. StandardScaler, ו-BatchNorm/LayerNorm ברשת.</li>
-      <li><b>Learning rate:</b> LR range test (מעלים בהדרגה ומסתכלים איפה ה-loss יורד הכי מהר), warmup ו-schedule.</li>
-      <li><b>Optimizer:</b> Adam במקום SGD רגיל, או momentum.</li>
-      <li><b>אתחול:</b> He init ל-ReLU, Xavier ל-tanh.</li>
-      <li><b>גרדיאנטים:</b> להסתכל על הנורמה שלהם לפי שכבה. אפס = מתים (dead ReLU, vanishing); ענקיים = clipping.</li>
-      <li><b>באג:</b> לנסות overfit על batch אחד. אם אי אפשר להגיע ל-loss אפסי על 10 דוגמאות, יש באג בקוד, לא בהיפר-פרמטרים.</li></ul>` },
-    { q: "מה ההבדל בין convex ל-non-convex, ולמה זה משנה?",
-      a: String.raw`<p>בפונקציה קמורה כל מינימום מקומי הוא גלובלי, ולכן GD עם LR מתאים מתכנס לפתרון האופטימלי ואין תלות באתחול. Linear/logistic regression ו-SVM קמורות.</p>
-      <p>רשתות עמוקות לא קמורות: התוצאה תלויה באתחול, ב-seed ובסדר הנתונים. מעשית, המינימומים שמגיעים אליהם טובים בערך באותה מידה, והאתגר הוא אזורים שטוחים ונקודות אוכף. זו גם הסיבה לבדוק תוצאות עם כמה seeds.</p>` },
+    { q: "Explain backpropagation to someone who only knows basic calculus.",
+      a: String.raw`<p>A network is a chain of functions: input → layer → activation → … → loss. We want to know how each weight affects the loss.</p>
+      <p><b>Forward:</b> compute the output and keep all the intermediate values. <b>Backward:</b> start from \(\partial L/\partial L = 1\) and walk backwards. At each node, multiply the gradient that arrived from above by the local derivative (the chain rule) and pass it on. That gives every gradient in a single pass, at a cost similar to the forward pass.</p>
+      <p>Then the optimizer updates: \(w \leftarrow w - \eta\nabla L\).</p>` },
+    { q: "Training converges very slowly. What would you check and change?",
+      a: String.raw`<ul class="tight"><li><b>Normalization:</b> features on different scales create a high condition number. StandardScaler, and BatchNorm/LayerNorm in the network.</li>
+      <li><b>Learning rate:</b> an LR range test (increase gradually and see where the loss drops fastest), warmup and a schedule.</li>
+      <li><b>Optimizer:</b> Adam instead of plain SGD, or momentum.</li>
+      <li><b>Initialization:</b> He init for ReLU, Xavier for tanh.</li>
+      <li><b>Gradients:</b> look at their norm per layer. Zero = dead (dead ReLU, vanishing); huge = clip them.</li>
+      <li><b>Bugs:</b> try to overfit a single batch. If you can't reach near-zero loss on 10 samples, there is a bug in the code, not in the hyperparameters.</li></ul>` },
+    { q: "What is the difference between convex and non-convex, and why does it matter?",
+      a: String.raw`<p>In a convex function every local minimum is global, so GD with a suitable LR converges to the optimal solution and does not depend on initialization. Linear/logistic regression and SVMs are convex.</p>
+      <p>Deep networks are non-convex: the result depends on the initialization, the seed and the data order. In practice the minima you reach are about equally good, and the challenge is flat regions and saddle points. That is also why you check results across several seeds.</p>` },
   ],
 });
 
@@ -163,18 +163,18 @@ G.chapter({
 G.widget("gd", (el) => {
   el.className = "widget";
   el.innerHTML = String.raw`
-    <h3>Gradient Descent חי</h3>
-    <div class="sub">הפונקציה: \(L(x,y) = \tfrac12(a x^2 + y^2)\), קערה מוארכת. המינימום במרכז. שחק עם ה-learning rate, ה-momentum וה"עקמומיות" \(a\).</div>
-    <svg viewBox="0 0 400 260" role="img" aria-label="מסלול gradient descent על קווי גובה"></svg>
+    <h3>Live gradient descent</h3>
+    <div class="sub">The function is \(L(x,y) = \tfrac12(a x^2 + y^2)\), an elongated bowl with its minimum at the center. Play with the learning rate, the momentum and the curvature \(a\).</div>
+    <svg viewBox="0 0 400 260" role="img" aria-label="A gradient descent path over contour lines"></svg>
     <div class="ctrl">
       <label>learning rate \(\eta\) <input type="range" min="0.02" max="1.2" step="0.01" value="0.3" data-k="lr"><output></output></label>
       <label>momentum \(\beta\) <input type="range" min="0" max="0.95" step="0.05" value="0" data-k="mom"><output></output></label>
-      <label>עקמומיות \(a\) <input type="range" min="1" max="10" step="0.5" value="4" data-k="a"><output></output></label>
+      <label>curvature \(a\) <input type="range" min="1" max="10" step="0.5" value="4" data-k="a"><output></output></label>
     </div>
     <div class="stats">
-      <div class="stat"><b data-s="steps"></b><small>צעדים עד התכנסות</small></div>
-      <div class="stat"><b data-s="loss"></b><small>loss אחרי 40 צעדים</small></div>
-      <div class="stat"><b data-s="max"></b><small>\(\eta\) מקסימלי יציב \(=2/a\)</small></div>
+      <div class="stat"><b data-s="steps"></b><small>Steps to converge</small></div>
+      <div class="stat"><b data-s="loss"></b><small>Loss after 40 steps</small></div>
+      <div class="stat"><b data-s="max"></b><small>Max stable \(\eta = 2/a\)</small></div>
     </div>
     <div class="verdict" data-s="msg"></div>`;
   const svg = el.querySelector("svg");
@@ -212,10 +212,10 @@ G.widget("gd", (el) => {
     q("loss").textContent = diverged ? "NaN" : lf < 1e-4 ? "≈0" : lf.toFixed(3);
     q("max").textContent = (2 / a).toFixed(2);
     let msg;
-    if (diverged) msg = "💥 התבדרות: הצעד בכיוון x גדול מדי וכל צעד מרחיק יותר. זה ה-loss שהופך ל-NaN.";
-    else if (lr * a > 1.05 && mom < 0.3) msg = "↔️ תנודות בכיוון החד (x): הצעד חוצה את העמק. עוד קצת ונתבדר.";
-    else if (conv === null || conv > 100) msg = "🐢 איטי: בכיוון השטוח (y) הצעדים קטנים מדי. נסה momentum, או LR גדול יותר.";
-    else msg = mom > 0 ? "✅ מתכנס. שים לב איך momentum מקצר את הדרך בכיוון השטוח, אבל גדול מדי גורם ל'החטאה' וסיבובים." : "✅ מתכנס יפה. עכשיו הגדל את a ותראה איך אותו LR מתחיל לקפוץ.";
+    if (diverged) msg = "💥 Diverging: the step along x is too large and every step lands farther away. This is the loss that turns into NaN.";
+    else if (lr * a > 1.05 && mom < 0.3) msg = "↔️ Oscillating along the sharp direction (x): each step overshoots the valley. A little more and it diverges.";
+    else if (conv === null || conv > 100) msg = "🐢 Slow: along the flat direction (y) the steps are too small. Try momentum, or a larger LR.";
+    else msg = mom > 0 ? "✅ Converging. Notice how momentum shortens the path along the flat direction, but too much of it overshoots and circles." : "✅ Converging nicely. Now increase a and watch the same LR start to bounce.";
     q("msg").textContent = msg;
   }
   ins.forEach(i => i.addEventListener("input", draw));

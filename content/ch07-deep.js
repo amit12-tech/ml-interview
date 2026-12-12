@@ -2,166 +2,166 @@
 G.chapter({
   id: "deep",
   group: "ml",
-  title: "Deep Learning ו-Transformers",
-  sub: "רשתות, אקטיבציות, נרמול, CNN, RNN, Attention, LLMs, fine-tuning ואימון על GPU",
-  intro: String.raw`מ-perceptron ועד LLM. הדגש כאן הוא על מה ש-ML Engineer צריך: להבין את הארכיטקטורות מספיק כדי לאמן, לדבג ולהגיש אותן, ולדעת מה עולה זיכרון וזמן.`,
+  title: "Deep Learning and Transformers",
+  sub: "Networks, activations, normalization, CNNs, RNNs, attention, LLMs, fine-tuning and GPU training",
+  intro: String.raw`From the perceptron to the LLM. The focus here is on what an ML Engineer needs: understanding the architectures well enough to train, debug and serve them, and knowing what costs memory and time.`,
   html: String.raw`
-  <h2>רשת נוירונים בסיסית</h2>
+  <h2>A basic neural network</h2>
   <div class="concept">
     <div class="math">\[ h^{(1)} = \phi(W^{(1)}x + b^{(1)}) \qquad h^{(2)} = \phi(W^{(2)}h^{(1)} + b^{(2)}) \qquad \dots \qquad \hat y = \text{softmax}(W^{(L)}h^{(L-1)}) \]</div>
-    <p>כל שכבה: טרנספורמציה לינארית ואז אי-לינאריות \(\phi\). <b>בלי</b> האי-לינאריות, כל הרשת קורסת לטרנספורמציה לינארית אחת, לא משנה כמה שכבות. <b>Universal approximation</b>: רשת עם שכבה נסתרת אחת רחבה מספיק יכולה לקרב כל פונקציה רציפה, אבל עומק מאפשר לעשות את זה עם הרבה פחות פרמטרים.</p>
+    <p>Each layer: a linear transformation followed by a non-linearity \(\phi\). <b>Without</b> the non-linearity, the whole network collapses into a single linear transformation, no matter how many layers. <b>Universal approximation</b>: a network with one wide enough hidden layer can approximate any continuous function, but depth lets you do it with far fewer parameters.</p>
     <div class="table-wrap"><table>
-      <thead><tr><th>אקטיבציה</th><th>איפה</th><th>הערה</th></tr></thead>
+      <thead><tr><th>Activation</th><th>Where</th><th>Note</th></tr></thead>
       <tbody>
-        <tr><td><b>ReLU</b></td><td>ברירת מחדל בשכבות נסתרות</td><td>זול, לא דועך. "dead ReLU": נוירון שתמיד מקבל קלט שלילי ולא לומד.</td></tr>
-        <tr><td><b>GELU / SiLU</b></td><td>Transformers</td><td>גרסאות חלקות של ReLU.</td></tr>
-        <tr><td><b>Sigmoid</b></td><td>פלט בינארי, gates</td><td>לא בשכבות נסתרות עמוקות.</td></tr>
-        <tr><td><b>Softmax</b></td><td>פלט רב-מחלקתי, attention</td><td>הופך logits להתפלגות.</td></tr>
-        <tr><td><b>Tanh</b></td><td>RNN</td><td>ממורכז סביב 0.</td></tr>
+        <tr><td><b>ReLU</b></td><td>Default in hidden layers</td><td>Cheap, doesn't decay. "Dead ReLU": a neuron that always gets negative input and stops learning.</td></tr>
+        <tr><td><b>GELU / SiLU</b></td><td>Transformers</td><td>Smooth versions of ReLU.</td></tr>
+        <tr><td><b>Sigmoid</b></td><td>Binary output, gates</td><td>Not in deep hidden layers.</td></tr>
+        <tr><td><b>Softmax</b></td><td>Multi-class output, attention</td><td>Turns logits into a distribution.</td></tr>
+        <tr><td><b>Tanh</b></td><td>RNN</td><td>Centered around 0.</td></tr>
       </tbody>
     </table></div>
   </div>
 
   <div class="concept">
-    <h3>מה גורם לרשת עמוקה להתאמן</h3>
+    <h3>What makes a deep network trainable</h3>
     <ul class="tight">
-      <li><b>אתחול</b>: He (ל-ReLU) או Xavier/Glorot, כדי שהשונות של האקטיבציות לא תתפוצץ או תיעלם לאורך השכבות.</li>
-      <li><b>BatchNorm</b>: מנרמל כל feature לפי הסטטיסטיקה של ה-batch. מאיץ אימון ב-CNN. באינפרנס משתמש בממוצע נע, ולכן <code>model.eval()</code> חובה. רגיש ל-batch קטן.</li>
-      <li><b>LayerNorm</b>: מנרמל לפי ה-features של כל דוגמה בנפרד. לא תלוי ב-batch, ולכן הסטנדרט ב-Transformers וב-RNN.</li>
-      <li><b>Residual connections</b> (ResNet): \(y = x + F(x)\). הגרדיאנט זורם ישירות דרך ה-"+", ולכן אפשר לאמן מאות שכבות. כל Transformer בנוי מהן.</li>
+      <li><b>Initialization</b>: He (for ReLU) or Xavier/Glorot, so the variance of the activations doesn't explode or vanish across layers.</li>
+      <li><b>BatchNorm</b>: normalizes each feature using the batch statistics. Speeds up CNN training. At inference it uses a running average, so <code>model.eval()</code> is a must. Sensitive to small batches.</li>
+      <li><b>LayerNorm</b>: normalizes over the features of each example separately. Independent of the batch, so it is the standard in Transformers and RNNs.</li>
+      <li><b>Residual connections</b> (ResNet): \(y = x + F(x)\). The gradient flows straight through the "+", so you can train hundreds of layers. Every Transformer is built from them.</li>
       <li><b>Dropout</b>, <b>weight decay</b>, <b>gradient clipping</b>, <b>LR warmup</b>.</li>
     </ul>
   </div>
 
-  <h2>CNN: רשתות קונבולוציה</h2>
+  <h2>CNNs: convolutional networks</h2>
   <div class="concept">
-    <p>במקום לחבר כל פיקסל לכל נוירון, מחליקים <b>פילטר קטן</b> (למשל \(3\times3\)) על כל התמונה. שני רעיונות: <b>local connectivity</b> (תכונות מקומיות) ו-<b>weight sharing</b> (אותו פילטר בכל מקום ⇒ translation equivariance ומעט פרמטרים).</p>
+    <p>Instead of connecting every pixel to every neuron, slide a <b>small filter</b> (say \(3\times3\)) over the whole image. Two ideas: <b>local connectivity</b> (local features) and <b>weight sharing</b> (the same filter everywhere ⇒ translation equivariance and few parameters).</p>
     <div class="math">\[ \text{output size} = \left\lfloor\frac{W - K + 2P}{S}\right\rfloor + 1 \]</div>
-    <p>\(W\) גודל הקלט, \(K\) גודל הפילטר, \(P\) padding, \(S\) stride. <b>Pooling</b> מקטין רזולוציה. שכבות עמוקות "רואות" אזור גדול יותר (receptive field), ולומדות היררכיה: קצוות ← צורות ← חלקי אובייקטים ← אובייקטים.</p>
-    <div class="note ee"><b>מהתואר בחשמל:</b> זו בדיוק הקונבולוציה מעיבוד אותות (טכנית cross-correlation, בלי היפוך הגרעין). פילטר שלומד לזהות קצוות הוא high-pass filter, ו-stride הוא decimation. ההבדל: כאן המקדמים של ה-FIR <b>נלמדים</b>.</div>
+    <p>\(W\) is the input size, \(K\) the filter size, \(P\) the padding, \(S\) the stride. <b>Pooling</b> reduces resolution. Deeper layers "see" a larger area (the receptive field), and learn a hierarchy: edges → shapes → object parts → objects.</p>
+    <div class="note ee"><b>From your EE degree:</b> this is exactly the convolution from signal processing (technically cross-correlation, without flipping the kernel). A filter that learns to detect edges is a high-pass filter, and stride is decimation. The difference: here the FIR coefficients are <b>learned</b>.</div>
   </div>
   <div data-ex="conv"></div>
   <div data-ex="convp"></div>
 
-  <h2>RNN ו-LSTM</h2>
+  <h2>RNNs and LSTMs</h2>
   <div class="concept">
-    <p>RNN מעבד רצף צעד אחר צעד עם מצב נסתר: \(h_t = \tanh(W_h h_{t-1} + W_x x_t)\). הבעיות: לא ניתן למקבל בזמן, ו-vanishing/exploding gradients ברצפים ארוכים.</p>
-    <p><b>LSTM / GRU</b> מוסיפים "שערים" (gates) ותא זיכרון שמעבירים מידע לאורך זמן כמעט בלי דעיכה. היום ברוב המקרים הוחלפו ב-Transformers, אבל עדיין קיימים ב-time series וב-edge.</p>
+    <p>An RNN processes a sequence step by step with a hidden state: \(h_t = \tanh(W_h h_{t-1} + W_x x_t)\). The problems: it can't be parallelized over time, and vanishing/exploding gradients on long sequences.</p>
+    <p><b>LSTM / GRU</b> add "gates" and a memory cell that carry information over time with almost no decay. Today they have mostly been replaced by Transformers, but they still live on in time series and on the edge.</p>
   </div>
 
-  <h2>Attention ו-Transformers</h2>
+  <h2>Attention and Transformers</h2>
   <div class="concept">
-    <h3>Self-Attention</h3>
+    <h3>Self-attention</h3>
     <div class="math">\[ \text{Attention}(Q,K,V) = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right)V \]</div>
-    <p>כל טוקן מייצר שלושה וקטורים: <b>Query</b> ("מה אני מחפש"), <b>Key</b> ("מה יש לי להציע"), <b>Value</b> ("התוכן שלי"). ה-attention של טוקן הוא ממוצע משוקלל של ה-Values של כל הטוקנים, כשהמשקל הוא הדמיון (dot product) בין ה-Query שלו ל-Key שלהם.</p>
+    <p>Each token produces three vectors: a <b>Query</b> ("what I'm looking for"), a <b>Key</b> ("what I have to offer") and a <b>Value</b> ("my content"). A token's attention output is a weighted average of all the tokens' Values, where the weight is the similarity (dot product) between its Query and their Keys.</p>
     <ul class="tight">
-      <li><b>למה \(\sqrt{d_k}\)?</b> מכפלה סקלרית של וקטורים אקראיים במימד \(d\) גדלה כמו \(\sqrt d\). בלי הנרמול ה-softmax רווי (כמעט one-hot) והגרדיאנטים זעירים.</li>
-      <li><b>Multi-head</b>: כמה attentions במקביל במימד קטן, כל אחד לומד סוג קשר אחר (תחביר, coreference…).</li>
-      <li><b>Positional encoding</b>: attention לא יודע סדר, אז מוסיפים מידע על מיקום (sinusoidal, learned, RoPE).</li>
-      <li><b>סיבוכיות</b>: \(O(n^2 d)\) באורך הרצף \(n\). זה מה שמגביל את ה-context window. FlashAttention לא משנה את ה-\(n^2\) אבל חוסך גישות לזיכרון.</li>
-      <li><b>Causal mask</b>: במודל שמייצר טקסט, טוקן רואה רק את מה שלפניו.</li>
+      <li><b>Why \(\sqrt{d_k}\)?</b> The dot product of random vectors in dimension \(d\) grows like \(\sqrt d\). Without the scaling the softmax saturates (almost one-hot) and the gradients are tiny.</li>
+      <li><b>Multi-head</b>: several attentions in parallel in a smaller dimension, each learning a different kind of relationship (syntax, coreference…).</li>
+      <li><b>Positional encoding</b>: attention doesn't know order, so position information is added (sinusoidal, learned, RoPE).</li>
+      <li><b>Complexity</b>: \(O(n^2 d)\) in the sequence length \(n\). This is what limits the context window. FlashAttention doesn't change the \(n^2\) but saves memory traffic.</li>
+      <li><b>Causal mask</b>: in a text-generating model, a token only sees what comes before it.</li>
     </ul>
   </div>
   <div data-widget="softmax"></div>
   <div class="concept">
-    <h3>שלוש משפחות</h3>
+    <h3>Three families</h3>
     <ul class="tight">
-      <li><b>Encoder-only</b> (BERT): רואה את כל הרצף בשני הכיוונים. סיווג, NER, embeddings לחיפוש.</li>
-      <li><b>Decoder-only</b> (GPT, Llama, Claude): causal, מייצר טוקן אחר טוקן. כל ה-LLM-ים הגדולים היום.</li>
-      <li><b>Encoder-decoder</b> (T5, המקורי מ-"Attention is All You Need"): תרגום, סיכום.</li>
+      <li><b>Encoder-only</b> (BERT): sees the whole sequence in both directions. Classification, NER, embeddings for search.</li>
+      <li><b>Decoder-only</b> (GPT, Llama, Claude): causal, generates token after token. All the large LLMs today.</li>
+      <li><b>Encoder-decoder</b> (T5, the original from "Attention Is All You Need"): translation, summarization.</li>
     </ul>
   </div>
   <div data-ex="attn"></div>
 
-  <h2>LLMs בפועל</h2>
+  <h2>LLMs in practice</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Tokenization</b>: BPE / SentencePiece. טקסט ← טוקנים (תת-מילים). עברית בדרך כלל "עולה" יותר טוקנים מאנגלית.</li>
-      <li><b>Pre-training</b>: next-token prediction על טריליוני טוקנים. <b>SFT</b>: fine-tuning על דוגמאות הוראה-תשובה. <b>RLHF / DPO</b>: יישור לפי העדפות אנושיות.</li>
-      <li><b>Inference</b>: שני שלבים. <b>prefill</b> (מעבד את כל ה-prompt במקביל, compute-bound) ו-<b>decode</b> (טוקן אחד בכל פעם, memory-bound). <b>KV cache</b> שומר את ה-K וה-V של טוקנים קודמים כדי לא לחשב מחדש, ותופס הרבה זיכרון GPU.</li>
-      <li><b>Sampling</b>: temperature, top-k, top-p. temperature 0 ≈ greedy.</li>
-      <li><b>RAG</b>: מחפשים מסמכים רלוונטיים (embeddings + vector DB, לפעמים גם BM25 ו-reranker) ומכניסים ל-prompt. מעדכן ידע בלי אימון ומאפשר ציטוט מקורות.</li>
-      <li><b>Serving</b>: vLLM / TGI / TensorRT-LLM עם continuous batching ו-PagedAttention. מדדים: TTFT (time to first token), tokens/sec, עלות ל-1M טוקנים.</li>
+      <li><b>Tokenization</b>: BPE / SentencePiece. Text → tokens (sub-words). Non-English languages usually "cost" more tokens than English.</li>
+      <li><b>Pre-training</b>: next-token prediction on trillions of tokens. <b>SFT</b>: fine-tuning on instruction-response examples. <b>RLHF / DPO</b>: alignment with human preferences.</li>
+      <li><b>Inference</b>: two phases. <b>Prefill</b> (processes the whole prompt in parallel, compute-bound) and <b>decode</b> (one token at a time, memory-bound). The <b>KV cache</b> keeps the K and V of previous tokens so they aren't recomputed, and it takes up a lot of GPU memory.</li>
+      <li><b>Sampling</b>: temperature, top-k, top-p. Temperature 0 ≈ greedy.</li>
+      <li><b>RAG</b>: retrieve relevant documents (embeddings + a vector DB, sometimes also BM25 and a reranker) and put them in the prompt. Updates knowledge without training and allows citing sources.</li>
+      <li><b>Serving</b>: vLLM / TGI / TensorRT-LLM with continuous batching and PagedAttention. Metrics: TTFT (time to first token), tokens/sec, cost per 1M tokens.</li>
     </ul>
   </div>
 
-  <h2>Transfer learning ו-fine-tuning</h2>
+  <h2>Transfer learning and fine-tuning</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Feature extraction</b>: מקפיאים את המודל המאומן ומאמנים רק ראש חדש. מהיר, מעט נתונים.</li>
-      <li><b>Full fine-tuning</b>: מאמנים הכול עם LR קטן. הכי חזק, הכי יקר, סיכון ל-catastrophic forgetting.</li>
-      <li><b>LoRA / PEFT</b>: מקפיאים את \(W\) ולומדים עדכון בדרגה נמוכה \(\Delta W = BA\) (\(r \ll d\)). פחות מ-1% מהפרמטרים, אפשר להחליף adapters לכל לקוח. <b>QLoRA</b>: אותו דבר על מודל מכווץ ל-4 ביט.</li>
+      <li><b>Feature extraction</b>: freeze the pretrained model and train only a new head. Fast, little data.</li>
+      <li><b>Full fine-tuning</b>: train everything with a small LR. The strongest, the most expensive, and risks catastrophic forgetting.</li>
+      <li><b>LoRA / PEFT</b>: freeze \(W\) and learn a low-rank update \(\Delta W = BA\) (\(r \ll d\)). Less than 1% of the parameters, and you can swap adapters per customer. <b>QLoRA</b>: the same on a model quantized to 4 bits.</li>
     </ul>
   </div>
 
-  <h2>אימון על GPU: מה ML Engineer צריך לדעת</h2>
+  <h2>Training on GPUs: what an ML Engineer needs to know</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>זיכרון באימון</b> ≈ משקלים + גרדיאנטים + מצב ה-optimizer (Adam: עוד שני וקטורים בגודל המודל) + אקטיבציות. כלל אצבע ל-Adam ב-mixed precision: כ-16 בייט לפרמטר לפני אקטיבציות. מודל של 7B ⇒ כ-112GB.</li>
-      <li><b>Mixed precision</b> (fp16/bf16): פי 2 פחות זיכרון ומהיר יותר על Tensor Cores. bf16 עדיף כי יש לו אותו טווח כמו fp32.</li>
-      <li><b>Gradient accumulation</b>: batch גדול בלי זיכרון גדול. <b>Activation checkpointing</b>: מחשבים מחדש אקטיבציות ב-backward במקום לשמור.</li>
-      <li><b>Data parallel (DDP)</b>: עותק של המודל בכל GPU, כל אחד על חלק מה-batch, all-reduce על הגרדיאנטים. <b>FSDP / ZeRO</b>: מפצלים גם את המשקלים ומצב ה-optimizer. <b>Tensor / pipeline parallel</b>: מפצלים את המודל עצמו כשהוא לא נכנס ל-GPU אחד.</li>
-      <li><b>Inference optimization</b>: quantization (int8/int4), distillation (מודל קטן לומד ממודל גדול), pruning, batching, ONNX/TensorRT.</li>
-      <li><b>Data loading</b>: לעתים קרובות צוואר הבקבוק הוא ה-CPU שמכין נתונים, לא ה-GPU. <code>num_workers</code>, prefetch, פורמטים כמו Parquet/WebDataset. אם ה-GPU utilization נמוך, תתחיל משם.</li>
+      <li><b>Training memory</b> ≈ weights + gradients + optimizer state (Adam: two more vectors the size of the model) + activations. A rule of thumb for Adam in mixed precision: about 16 bytes per parameter before activations. A 7B model ⇒ about 112GB.</li>
+      <li><b>Mixed precision</b> (fp16/bf16): half the memory and faster on Tensor Cores. bf16 is preferred because it has the same range as fp32.</li>
+      <li><b>Gradient accumulation</b>: a large batch without large memory. <b>Activation checkpointing</b>: recompute activations in the backward pass instead of storing them.</li>
+      <li><b>Data parallel (DDP)</b>: a copy of the model on every GPU, each on part of the batch, with an all-reduce on the gradients. <b>FSDP / ZeRO</b>: also shard the weights and the optimizer state. <b>Tensor / pipeline parallel</b>: split the model itself when it doesn't fit on one GPU.</li>
+      <li><b>Inference optimization</b>: quantization (int8/int4), distillation (a small model learns from a large one), pruning, batching, ONNX/TensorRT.</li>
+      <li><b>Data loading</b>: the bottleneck is often the CPU preparing data, not the GPU. <code>num_workers</code>, prefetching, formats like Parquet/WebDataset. If GPU utilization is low, start there.</li>
     </ul>
   </div>
   `,
   exercises: {
     conv: {
-      title: "גודל הפלט של קונבולוציה",
-      task: String.raw`<p>קלט \(64\times64\), פילטר \(5\times5\), stride 2, padding 2. מה הרוחב של הפלט?</p>`,
-      answer: 32, tol: 0, placeholder: "מספר",
+      title: "Convolution output size",
+      task: String.raw`<p>A \(64\times64\) input, a \(5\times5\) filter, stride 2, padding 2. What is the output width?</p>`,
+      answer: 32, tol: 0, placeholder: "number",
       solution: String.raw`<p>\(\lfloor(64 - 5 + 4)/2\rfloor + 1 = \lfloor 31.5\rfloor + 1 = 32\).</p>`,
     },
     convp: {
-      title: "פרמטרים בשכבת קונבולוציה",
-      task: String.raw`<p><code>Conv2d(in=64, out=128, kernel=3)</code> עם bias. כמה פרמטרים?</p>`,
-      answer: 73856, tol: 0, placeholder: "מספר",
-      hint: String.raw`<p>לכל פילטר יציאה יש גרעין \(3\times3\) על <b>כל</b> 64 ערוצי הכניסה, ועוד bias.</p>`,
-      solution: String.raw`<p>\(3\cdot3\cdot64\cdot128 + 128 = 73{,}728 + 128 = 73{,}856\). לא תלוי בגודל התמונה, וזה הכוח של weight sharing. שכבת Linear על תמונה \(32\times32\times64\) ל-128 הייתה צריכה כ-8.4 מיליון.</p>`,
+      title: "Parameters in a convolution layer",
+      task: String.raw`<p><code>Conv2d(in=64, out=128, kernel=3)</code> with bias. How many parameters?</p>`,
+      answer: 73856, tol: 0, placeholder: "number",
+      hint: String.raw`<p>Each output filter has a \(3\times3\) kernel over <b>all</b> 64 input channels, plus a bias.</p>`,
+      solution: String.raw`<p>\(3\cdot3\cdot64\cdot128 + 128 = 73{,}728 + 128 = 73{,}856\). It doesn't depend on the image size, and that is the power of weight sharing. A Linear layer from a \(32\times32\times64\) image to 128 would need about 8.4 million.</p>`,
     },
     attn: {
-      title: "עלות ה-attention",
-      task: String.raw`<p>מגדילים את ה-context מ-2,000 ל-8,000 טוקנים. פי כמה גדל הזיכרון של מטריצת ה-attention \(QK^T\) (לכל head)?</p>`,
+      title: "The cost of attention",
+      task: String.raw`<p>The context grows from 2,000 to 8,000 tokens. By what factor does the memory of the attention matrix \(QK^T\) grow (per head)?</p>`,
       answer: 16, tol: 0,
-      solution: String.raw`<p>המטריצה היא \(n\times n\). פי 4 באורך ⇒ פי \(4^2 = 16\). לעומת זאת ה-KV cache גדל לינארית: פי 4.</p>`,
+      solution: String.raw`<p>The matrix is \(n\times n\). 4× the length ⇒ \(4^2 = 16\)×. The KV cache, by contrast, grows linearly: 4×.</p>`,
     },
   },
   quiz: [
-    { q: "מה קורה לרשת עמוקה בלי פונקציות אקטיבציה לא לינאריות?",
-      o: ["היא מתאמנת מהר יותר בגלל גרדיאנטים פשוטים", "היא שקולה לטרנספורמציה לינארית אחת", "היא עושה overfit כי אין לה רגולריזציה", "היא לא מתכנסת כי ה-loss לא קמור"], a: 1,
-      why: String.raw`הרכבה של פונקציות לינאריות היא לינארית: \(W_2(W_1x) = (W_2W_1)x\). כל העומק מתבזבז.` },
-    { q: String.raw`למה מחלקים ב-\(\sqrt{d_k}\) ב-attention?`,
-      o: ["כדי לחסוך זיכרון במטריצת ה-attention", "כדי לנרמל את ה-Values לאורך 1", "כדי שה-softmax לא יהיה רווי כשהמכפלות גדולות", "כדי שסכום המשקלים בכל שורה יהיה 1"], a: 2,
-      why: String.raw`שונות המכפלה הסקלרית גדלה עם \(d\). ערכים גדולים ⇒ softmax כמעט one-hot ⇒ גרדיאנטים זעירים.` },
-    { q: "למה Transformers משתמשים ב-LayerNorm ולא ב-BatchNorm?",
-      o: ["LayerNorm לא תלוי ב-batch ועובד אותו דבר באימון ובאינפרנס", "BatchNorm לא נתמך על GPU בחישוב של attention", "LayerNorm מהיר פי 10 כי אין לו פרמטרים נלמדים", "BatchNorm גורם ל-overfitting בטקסט אבל לא בתמונות"], a: 0,
-      why: "BatchNorm מחשב סטטיסטיקות על ה-batch, בעייתי עם batches קטנים, רצפים באורכים שונים, ובאינפרנס של טוקן בודד." },
-    { q: "מה ה-KV cache חוסך באינפרנס של LLM?",
-      o: ["את הזיכרון של משקלי המודל על ה-GPU", "את חישוב ה-softmax בשכבה האחרונה", "את ה-tokenization של ה-prompt בכל צעד", "חישוב מחדש של K ו-V לכל הטוקנים הקודמים"], a: 3,
-      why: "בכל צעד decode נוסף טוקן אחד. בלי cache היינו מחשבים K ו-V לכל הרצף מחדש. המחיר: זיכרון שגדל עם אורך ה-context ומספר הבקשות." },
-    { q: "מה LoRA עושה?",
-      o: ["מכווץ את המודל ל-4 ביט כדי שייכנס ל-GPU", "מקפיא את המשקלים ולומד עדכון בדרגה נמוכה", "מוסיף שכבות חדשות בסוף ומאמן רק אותן", "מאמן מחדש מאפס עם פחות נתונים ופחות פרמטרים"], a: 1,
-      why: String.raw`\(W' = W + BA\), עם \(A, B\) צרים. חוסך זיכרון של גרדיאנטים ו-optimizer, ומאפשר הרבה adapters על מודל בסיס אחד. כיווץ ל-4 ביט זה QLoRA (בנוסף).` },
-    { q: "ה-GPU utilization באימון הוא 30%. מה הכי סביר לבדוק קודם?",
-      o: ["להחליף ל-GPU חזק יותר עם יותר זיכרון", "להגדיל את ה-learning rate כדי לנצל את ה-GPU", "את ה-data loading: ה-CPU לא מכין batches מספיק מהר", "להוסיף שכבות כדי שיהיה ל-GPU יותר חישוב"], a: 2,
-      why: "GPU שמחכה לנתונים הוא הבעיה הנפוצה ביותר. num_workers, prefetch, פורמט נתונים, augmentation על GPU. GPU חזק יותר רק יחכה יותר." },
+    { q: "What happens to a deep network without non-linear activation functions?",
+      o: ["It trains faster because the gradients are simpler", "It is equivalent to a single linear transformation", "It overfits because it has no regularization", "It doesn't converge because the loss is not convex"], a: 1,
+      why: String.raw`A composition of linear functions is linear: \(W_2(W_1x) = (W_2W_1)x\). All the depth is wasted.` },
+    { q: String.raw`Why divide by \(\sqrt{d_k}\) in attention?`,
+      o: ["To save memory in the large attention matrix", "To normalize each Value vector to length 1", "So the softmax doesn't saturate for large dot products", "So the attention weights in each row sum to 1"], a: 2,
+      why: String.raw`The variance of the dot product grows with \(d\). Large values ⇒ an almost one-hot softmax ⇒ tiny gradients.` },
+    { q: "Why do Transformers use LayerNorm and not BatchNorm?",
+      o: ["LayerNorm doesn't depend on the batch and behaves the same in training and inference", "BatchNorm isn't supported on GPU when computing attention", "LayerNorm is 10× faster because it has no learned parameters", "BatchNorm causes overfitting on text but not on images"], a: 0,
+      why: "BatchNorm computes statistics over the batch, which is a problem with small batches, sequences of different lengths, and single-token inference." },
+    { q: "What does the KV cache save during LLM inference?",
+      o: ["The memory for the model weights on the GPU", "The softmax computation in the last layer", "Tokenizing the prompt at every step", "Recomputing K and V for all previous tokens"], a: 3,
+      why: "Each decode step adds one token. Without a cache we would recompute K and V for the whole sequence. The price: memory that grows with the context length and the number of requests." },
+    { q: "What does LoRA do?",
+      o: ["Quantizes the model to 4 bits so it fits on the GPU", "Freezes the weights and learns a low-rank update", "Adds new layers at the end and trains only those", "Retrains from scratch with less data and fewer parameters"], a: 1,
+      why: String.raw`\(W' = W + BA\), with narrow \(A, B\). It saves gradient and optimizer memory, and allows many adapters on one base model. Quantizing to 4 bits is QLoRA (on top of that).` },
+    { q: "GPU utilization during training is 30%. What is most worth checking first?",
+      o: ["Switch to a stronger GPU with more memory", "Raise the learning rate to use the GPU better", "Data loading: the CPU isn't preparing batches fast enough", "Add layers so the GPU has more to compute"], a: 2,
+      why: "A GPU waiting for data is the most common problem. num_workers, prefetching, the data format, augmentation on the GPU. A stronger GPU would just wait longer." },
   ],
   open: [
-    { q: "הסבר איך עובד Transformer, מהטוקנים ועד הפלט.",
-      a: String.raw`<p><b>קלט:</b> טקסט ← טוקנים ← embeddings + מידע על מיקום.</p>
-      <p><b>בלוק</b> (חוזר \(N\) פעמים): multi-head self-attention (כל טוקן אוסף מידע מטוקנים אחרים לפי דמיון Q·K) ← residual + LayerNorm ← MLP שפועל על כל טוקן בנפרד ← residual + LayerNorm.</p>
-      <p><b>פלט</b> (ב-decoder): הקרנה לגודל ה-vocabulary ← softmax ← התפלגות על הטוקן הבא. ייצור = דגימה, הוספה לקלט, חזרה (עם KV cache).</p>
-      <p>יתרונות על RNN: מקבילי לגמרי באימון, ומחבר כל שני טוקנים ישירות בלי תלות במרחק. מחיר: \(O(n^2)\) באורך הרצף.</p>` },
-    { q: "צריך לבנות מסווג לפניות שירות לקוחות בעברית עם 5,000 דוגמאות מתויגות. מה הגישה?",
-      a: String.raw`<ol class="tight"><li><b>Baseline</b>: TF-IDF + logistic regression. מהיר, ויש מספר להשוות אליו.</li>
-      <li><b>Embeddings</b> ממודל רב-לשוני או עברי (למשל multilingual-e5, או AlephBERT/HeBERT) + מסווג פשוט. בדרך כלל קפיצה גדולה במעט עבודה.</li>
-      <li><b>Fine-tuning</b> של encoder קטן על 5,000 הדוגמאות, עם LoRA אם רוצים לחסוך.</li>
-      <li><b>LLM zero/few-shot</b> כהשוואה וליצירת labels נוספים, אבל לייצור: עלות ו-latency.</li></ol>
-      <p>מדדים: F1 לכל קטגוריה (macro-F1 אם יש חוסר איזון), confusion matrix כדי לראות אילו קטגוריות מתבלבלות. בייצור: latency, ניטור drift בהתפלגות הקטגוריות.</p>` },
-    { q: "מודל של 13B פרמטרים צריך לרוץ באינפרנס. כמה זיכרון GPU צריך, ואיך אפשר להקטין?",
-      a: String.raw`<p>משקלים ב-fp16: \(13\text{B}\times2 = 26\)GB. ועוד KV cache שתלוי באורך ה-context ובמספר הבקשות המקבילות (יכול להגיע לעשרות GB), ועוד overhead.</p>
-      <p><b>הקטנה:</b> quantization ל-int8 (13GB) או int4 (כ-7GB) עם אובדן איכות קטן (GPTQ, AWQ); KV cache ב-int8; PagedAttention כדי לא לבזבז זיכרון; tensor parallelism על כמה GPUs; distillation למודל קטן יותר אם המשימה צרה.</p>` },
+    { q: "Explain how a Transformer works, from the tokens to the output.",
+      a: String.raw`<p><b>Input:</b> text → tokens → embeddings + position information.</p>
+      <p><b>Block</b> (repeated \(N\) times): multi-head self-attention (each token gathers information from other tokens by Q·K similarity) → residual + LayerNorm → an MLP applied to each token separately → residual + LayerNorm.</p>
+      <p><b>Output</b> (in a decoder): a projection to the vocabulary size → softmax → a distribution over the next token. Generation = sample, append to the input, repeat (with a KV cache).</p>
+      <p>Advantages over an RNN: fully parallel in training, and it connects any two tokens directly regardless of distance. The price: \(O(n^2)\) in the sequence length.</p>` },
+    { q: "You need to build a classifier for customer service tickets in Hebrew with 5,000 labeled examples. What is your approach?",
+      a: String.raw`<ol class="tight"><li><b>Baseline</b>: TF-IDF + logistic regression. Fast, and gives you a number to compare against.</li>
+      <li><b>Embeddings</b> from a multilingual or Hebrew model (for example multilingual-e5, or AlephBERT/HeBERT) + a simple classifier. Usually a big jump for little work.</li>
+      <li><b>Fine-tuning</b> a small encoder on the 5,000 examples, with LoRA if you want to save resources.</li>
+      <li><b>LLM zero/few-shot</b> as a comparison and to generate extra labels, but for production: cost and latency.</li></ol>
+      <p>Metrics: F1 per category (macro-F1 if there is imbalance), a confusion matrix to see which categories get confused. In production: latency, and monitoring drift in the category distribution.</p>` },
+    { q: "A 13B-parameter model needs to run inference. How much GPU memory does it need, and how can you reduce it?",
+      a: String.raw`<p>Weights in fp16: \(13\text{B}\times2 = 26\)GB. Plus the KV cache, which depends on the context length and the number of concurrent requests (it can reach tens of GB), plus overhead.</p>
+      <p><b>Reducing it:</b> quantization to int8 (13GB) or int4 (about 7GB) with a small quality loss (GPTQ, AWQ); an int8 KV cache; PagedAttention so memory isn't wasted; tensor parallelism across several GPUs; distillation to a smaller model if the task is narrow.</p>` },
   ],
 });
 
@@ -169,15 +169,15 @@ G.chapter({
 G.widget("softmax", (el) => {
   el.className = "widget";
   el.innerHTML = String.raw`
-    <h3>Softmax ו-Temperature</h3>
-    <div class="sub">אותם logits, טמפרטורה שונה. \(T\) נמוך ⇒ כמעט argmax (בטוח, חוזר על עצמו). \(T\) גבוה ⇒ קרוב לאחיד (יצירתי, אקראי). זה גם מה שקורה ב-attention כשלא מחלקים ב-\(\sqrt{d}\): הערכים גדולים, וזה כמו \(T\) קטן מאוד.</div>
-    <svg viewBox="0 0 400 190" role="img" aria-label="התפלגות softmax"></svg>
+    <h3>Softmax and temperature</h3>
+    <div class="sub">The same logits at a different temperature. Low \(T\) ⇒ almost argmax (confident, repetitive). High \(T\) ⇒ close to uniform (creative, random). This is also what happens in attention without dividing by \(\sqrt{d}\): the values are large, which is like a very small \(T\).</div>
+    <svg viewBox="0 0 400 190" role="img" aria-label="A softmax distribution"></svg>
     <div class="ctrl">
       <label>Temperature \(T\) <input type="range" min="0.1" max="3" step="0.05" value="1"><output></output></label>
     </div>
     <div class="stats">
-      <div class="stat"><b data-s="top"></b><small>הסתברות הטוקן המוביל</small></div>
-      <div class="stat"><b data-s="ent"></b><small>Entropy (ביטים)</small></div>
+      <div class="stat"><b data-s="top"></b><small>Probability of the top token</small></div>
+      <div class="stat"><b data-s="ent"></b><small>Entropy (bits)</small></div>
     </div>`;
   const words = ["the", "a", "my", "this", "our", "every"];
   const logits = [3.2, 2.5, 1.6, 1.2, 0.4, -0.5];
@@ -194,8 +194,8 @@ G.widget("softmax", (el) => {
     svg.innerHTML = p.map((v, i) => {
       const h = v * 150;
       return `<rect x="${i * bw + 10}" y="${160 - h}" width="${bw - 20}" height="${h}" rx="5" fill="var(--accent)" opacity="${0.45 + 0.55 * v / Math.max(...p)}"/>
-        <text x="${i * bw + bw / 2}" y="${155 - h}" class="d-small" text-anchor="middle" direction="ltr">${(v * 100).toFixed(0)}%</text>
-        <text x="${i * bw + bw / 2}" y="180" class="d-label" text-anchor="middle" direction="ltr">${words[i]}</text>`;
+        <text x="${i * bw + bw / 2}" y="${155 - h}" class="d-small" text-anchor="middle">${(v * 100).toFixed(0)}%</text>
+        <text x="${i * bw + bw / 2}" y="180" class="d-label" text-anchor="middle">${words[i]}</text>`;
     }).join("");
     q("top").textContent = (p[0] * 100).toFixed(0) + "%";
     q("ent").textContent = (-p.reduce((a, v) => a + (v > 0 ? v * Math.log2(v) : 0), 0)).toFixed(2);

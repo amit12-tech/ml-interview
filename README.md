@@ -1,21 +1,21 @@
-# ML Engineer · הכנה לראיון
+# ML Engineer · Interview Prep
 
-מדריך אינטראקטיבי בעברית להכנה לראיון ML Engineer, למי שמגיע מפיתוח Full Stack ומתואר בהנדסת חשמל.
+An interactive guide for preparing for an ML Engineer interview, written for someone coming from Full Stack development with an Electrical Engineering degree.
 
-**לפתיחה:** https://amit12-tech.github.io/ml-interview/
+**Open it:** https://amit12-tech.github.io/ml-interview/
 
-## מה יש בפנים
-- **מתמטיקה:** יסודות אלגברה לינארית (באנגלית), אלגברה לינארית ל-ML, חדו״א ואופטימיזציה, הסתברות וסטטיסטיקה
-- **Machine Learning:** יסודות, אלגוריתמים קלאסיים, מדדי הערכה, Deep Learning ו-Transformers, MLOps
-- **מערכות:** Backend בסקייל, Kafka, Temporal
-- **ML System Design:** מסגרת ושלוש דוגמאות מלאות
+## What's inside
+- **Math:** Linear Algebra Basics, Linear Algebra for ML, Calculus and Optimization, Probability and Statistics
+- **Machine Learning:** fundamentals, classic algorithms, evaluation metrics, deep learning and Transformers, MLOps
+- **Systems:** backend at scale, Kafka, Temporal
+- **ML System Design:** a framework and three full worked examples
 
-בכל פרק: הסברים, סימולציות חיות, תרגילי חישוב עם בדיקה, שאלות פתוחות עם תשובות לדוגמה, ומבחן.
-בנוסף: ראיון מדומה עם טיימר ודירוג עצמי, ומבחן מסכם אקראי. ההתקדמות נשמרת בדפדפן.
+Every chapter has explanations, live simulations, numeric exercises with checking, open interview questions with model answers, and a quiz.
+Plus: a timed mock interview with self-rating, and a randomized final exam. Progress is saved in the browser.
 
-## מבנה
-- `index.html`: עיצוב ומעטפת
-- `app.js`: מנוע (ניתוב, מבחנים, תרגילים, ראיון מדומה). `G.selfTest()` בקונסול בודק את התוכן.
-- `content/chNN-*.js`: פרק לכל קובץ, כולל הסימולציות שלו. פרק עם `lang: "en"` מוצג משמאל לימין עם ממשק באנגלית.
+## Structure
+- `index.html`: styles and page shell
+- `app.js`: engine (routing, quizzes, exercises, mock interview). Run `G.selfTest()` in the console to check the content.
+- `content/chNN-*.js`: one chapter per file, including its simulations.
 
-הרצה מקומית: `python3 -m http.server` ולפתוח http://localhost:8000
+Run locally: `python3 -m http.server` and open http://localhost:8000

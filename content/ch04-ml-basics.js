@@ -2,45 +2,45 @@
 G.chapter({
   id: "basics",
   group: "ml",
-  title: "יסודות Machine Learning",
-  sub: "Bias-Variance, Overfitting, רגולריזציה, Cross-Validation, Data Leakage ו-Features",
+  title: "Machine Learning Fundamentals",
+  sub: "Bias-variance, overfitting, regularization, cross-validation, data leakage and features",
   main: true,
-  intro: String.raw`השאלות מהפרק הזה מופיעות כמעט בכל ראיון ML, כולל למשרות שהן בעיקר הנדסיות. הן בודקות אם אתה מבין <b>למה</b> מודל נכשל, לא רק איך מריצים <code>fit()</code>.`,
+  intro: String.raw`The questions in this chapter come up in almost every ML interview, including for roles that are mostly engineering. They check whether you understand <b>why</b> a model fails, not just how to call <code>fit()</code>.`,
   html: String.raw`
-  <h2>סוגי למידה</h2>
+  <h2>Types of learning</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>סוג</th><th>יש labels?</th><th>דוגמאות</th></tr></thead>
+    <thead><tr><th>Type</th><th>Labels?</th><th>Examples</th></tr></thead>
     <tbody>
-      <tr><td><b>Supervised</b></td><td>כן</td><td>סיווג (ספאם/לא), רגרסיה (מחיר דירה), ranking</td></tr>
-      <tr><td><b>Unsupervised</b></td><td>לא</td><td>clustering, הורדת מימד, anomaly detection</td></tr>
-      <tr><td><b>Self-supervised</b></td><td>ה-label נוצר מהנתונים עצמם</td><td>LLM חוזה את הטוקן הבא, BERT ממלא מילה מוסתרת, contrastive learning</td></tr>
-      <tr><td><b>Reinforcement</b></td><td>תגמול, לא label</td><td>משחקים, רובוטיקה, RLHF ל-LLM, bandits להמלצות</td></tr>
+      <tr><td><b>Supervised</b></td><td>Yes</td><td>classification (spam or not), regression (house price), ranking</td></tr>
+      <tr><td><b>Unsupervised</b></td><td>No</td><td>clustering, dimensionality reduction, anomaly detection</td></tr>
+      <tr><td><b>Self-supervised</b></td><td>The label is created from the data itself</td><td>an LLM predicting the next token, BERT filling in a masked word, contrastive learning</td></tr>
+      <tr><td><b>Reinforcement</b></td><td>A reward, not a label</td><td>games, robotics, RLHF for LLMs, bandits for recommendations</td></tr>
     </tbody>
   </table></div>
 
-  <h2>Train / Validation / Test</h2>
+  <h2>Train / validation / test</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Train</b>: עליו המודל לומד את המשקלים.</li>
-      <li><b>Validation</b>: עליו בוחרים היפר-פרמטרים, ארכיטקטורה ו-threshold, ועושים early stopping.</li>
-      <li><b>Test</b>: נגיעה <b>אחת</b> בסוף, כדי לדווח ביצועים. אם בחרת מודל לפי ה-test, הוא הפך ל-validation והמספר שלו אופטימי מדי.</li>
+      <li><b>Train</b>: the model learns its weights on it.</li>
+      <li><b>Validation</b>: used to choose hyperparameters, architecture and threshold, and for early stopping.</li>
+      <li><b>Test</b>: touched <b>once</b> at the end, to report performance. If you picked a model based on the test set, it has become a validation set and its number is too optimistic.</li>
     </ul>
-    <div class="note trap"><b>מלכודת:</b> בנתונים עם זמן (מכירות, הונאות, קליקים) <b>לא מערבבים</b> אקראית. מאמנים על העבר ובודקים על העתיד, אחרת המודל "רואה את העתיד" והביצועים בייצור יאכזבו.</div>
+    <div class="note trap"><b>Trap:</b> with time-dependent data (sales, fraud, clicks) you <b>don't shuffle</b> randomly. Train on the past and test on the future, otherwise the model "sees the future" and production performance will disappoint.</div>
   </div>
 
-  <h2>Bias-Variance Tradeoff</h2>
+  <h2>The bias-variance tradeoff</h2>
   <div class="concept">
-    <div class="math">\[ E\big[(y - \hat f(x))^2\big] = \underbrace{\mathrm{Bias}[\hat f(x)]^2}_{\text{מודל פשוט מדי}} + \underbrace{\mathrm{Var}[\hat f(x)]}_{\text{רגיש מדי לנתונים}} + \underbrace{\sigma^2}_{\text{רעש שאי אפשר להוריד}} \]</div>
+    <div class="math">\[ E\big[(y - \hat f(x))^2\big] = \underbrace{\mathrm{Bias}[\hat f(x)]^2}_{\text{model too simple}} + \underbrace{\mathrm{Var}[\hat f(x)]}_{\text{too sensitive to the data}} + \underbrace{\sigma^2}_{\text{irreducible noise}} \]</div>
     <div class="table-wrap"><table>
-      <thead><tr><th></th><th>High Bias (Underfitting)</th><th>High Variance (Overfitting)</th></tr></thead>
+      <thead><tr><th></th><th>High bias (underfitting)</th><th>High variance (overfitting)</th></tr></thead>
       <tbody>
-        <tr><td><b>סימן</b></td><td>שגיאה גבוהה גם ב-train וגם ב-validation</td><td>train מצוין, validation גרוע. פער גדול</td></tr>
-        <tr><td><b>מה עוזר</b></td><td>מודל מורכב יותר, עוד features, פחות רגולריזציה, אימון ארוך יותר</td><td>עוד נתונים, רגולריזציה, מודל פשוט יותר, dropout, early stopping, augmentation, ensembles (bagging)</td></tr>
-        <tr><td><b>מה לא יעזור</b></td><td>עוד נתונים מאותו סוג</td><td>מודל גדול יותר (בדרך כלל)</td></tr>
+        <tr><td><b>Symptom</b></td><td>High error on both train and validation</td><td>Excellent train, poor validation. A big gap</td></tr>
+        <tr><td><b>What helps</b></td><td>A more complex model, more features, less regularization, longer training</td><td>More data, regularization, a simpler model, dropout, early stopping, augmentation, ensembles (bagging)</td></tr>
+        <tr><td><b>What won't help</b></td><td>More data of the same kind</td><td>A bigger model (usually)</td></tr>
       </tbody>
     </table></div>
-    <div class="note analogy"><b>אנלוגיה:</b> סטודנט שמשנן את הפתרונות של מבחני העבר (variance גבוה) לעומת סטודנט שלמד רק נוסחה אחת לכל דבר (bias גבוה). הראשון ייכשל בשאלה חדשה; השני ייכשל בכל שאלה שלא מתאימה לנוסחה.</div>
-    <div class="note ee"><b>מהתואר בחשמל:</b> overfitting זה כמו filter עם רוחב סרט גדול מדי: הוא "מתאים" גם את הרעש. רגולריזציה היא low-pass filter על מורכבות המודל.</div>
+    <div class="note analogy"><b>Analogy:</b> a student who memorizes the solutions to past exams (high variance) versus a student who learned one formula for everything (high bias). The first fails on a new question; the second fails on every question the formula doesn't fit.</div>
+    <div class="note ee"><b>From your EE degree:</b> overfitting is like a filter with too wide a bandwidth: it "fits" the noise too. Regularization is a low-pass filter on model complexity.</div>
   </div>
 
   <div data-widget="poly"></div>
@@ -48,130 +48,130 @@ G.chapter({
 
   <div class="concept">
     <h3>Learning curves</h3>
-    <p>גרף של שגיאת train ושל validation כפונקציה של <b>כמות הנתונים</b>. אם שתי העקומות התכנסו לערך גבוה, עוד נתונים לא יעזרו (bias). אם יש פער שעדיין נסגר, עוד נתונים כן יעזרו (variance). זו התשובה הכי טובה ל"כדאי לנו להשקיע בתיוג עוד נתונים?".</p>
-    <p><b>Double descent:</b> ברשתות עמוקות מאוד, אחרי נקודת ה-overfitting, הגדלה נוספת של המודל לפעמים <b>מורידה</b> שוב את שגיאת ה-test. זו חלק מהסיבה שמודלים ענקיים עובדים. טוב להכיר, לא חובה.</p>
+    <p>A plot of train and validation error as a function of <b>the amount of data</b>. If both curves have converged to a high value, more data won't help (bias). If there is a gap that is still closing, more data will help (variance). This is the best answer to "should we invest in labeling more data?".</p>
+    <p><b>Double descent:</b> in very deep networks, past the overfitting point, making the model even bigger sometimes <b>lowers</b> the test error again. This is part of why huge models work. Good to know, not required.</p>
   </div>
 
-  <h2>רגולריזציה</h2>
+  <h2>Regularization</h2>
   <div class="concept">
     <div class="math">\[ \text{Ridge (L2)}: \; L + \lambda\|w\|_2^2 \qquad \text{Lasso (L1)}: \; L + \lambda\|w\|_1 \qquad \text{Elastic Net}: \text{both} \]</div>
     <ul class="tight">
-      <li><b>L2</b> מכווצת את כל המשקלים בהדרגה, אף אחד לא מתאפס. טובה כשהרבה features תורמים קצת, ועם features מתואמים.</li>
-      <li><b>L1</b> מאפסת משקלים ⇒ <b>feature selection</b> אוטומטי. גיאומטרית: ה"יהלום" של L1 נוגע בקווי הגובה בפינות, שם חלק מהקואורדינטות אפס.</li>
-      <li><b>Dropout</b>: מכבים נוירונים אקראית באימון. כמו לאמן ensemble של רשתות. באינפרנס מכבים אותו (<code>model.eval()</code>!).</li>
-      <li><b>Early stopping</b>: עוצרים כשה-validation loss מפסיק להשתפר.</li>
-      <li><b>Data augmentation</b>: סיבובים, חיתוכים, רעש, back-translation. "עוד נתונים" בחינם.</li>
+      <li><b>L2</b> shrinks all weights gradually; none become zero. Good when many features each contribute a little, and with correlated features.</li>
+      <li><b>L1</b> drives weights to zero ⇒ automatic <b>feature selection</b>. Geometrically: the L1 "diamond" touches the contour lines at its corners, where some coordinates are zero.</li>
+      <li><b>Dropout</b>: randomly switch off neurons during training. Like training an ensemble of networks. At inference it is turned off (<code>model.eval()</code>!).</li>
+      <li><b>Early stopping</b>: stop when the validation loss stops improving.</li>
+      <li><b>Data augmentation</b>: rotations, crops, noise, back-translation. "More data" for free.</li>
     </ul>
-    <div class="note trap"><b>מלכודת:</b> רגולריזציה רגישה לסקאלה. בלי נרמול, \(\lambda\) אחד מעניש feature בסקאלה קטנה (שצריך משקל גדול) הרבה יותר מאחד בסקאלה גדולה.</div>
+    <div class="note trap"><b>Trap:</b> regularization is scale-sensitive. Without normalization, a single \(\lambda\) penalizes a small-scale feature (which needs a large weight) far more than a large-scale one.</div>
   </div>
 
-  <h2>Cross-Validation</h2>
+  <h2>Cross-validation</h2>
   <div class="concept">
-    <p><b>K-Fold</b>: מחלקים ל-\(K\) חלקים, מאמנים \(K\) פעמים, כל פעם חלק אחר הוא ה-validation, וממצעים. נותן אומדן יציב יותר ומנצל את כל הנתונים. \(K=5\) או \(10\) נפוצים.</p>
+    <p><b>K-Fold</b>: split into \(K\) parts and train \(K\) times, each time with a different part as validation, then average. It gives a more stable estimate and uses all the data. \(K=5\) or \(10\) are common.</p>
     <ul class="tight">
-      <li><b>Stratified</b>: שומר על יחס ה-classes בכל fold. חובה כשיש חוסר איזון.</li>
-      <li><b>Group K-Fold</b>: כל הדגימות של אותו משתמש/מטופל באותו fold, אחרת המודל לומד לזהות את המשתמש ולא את התופעה.</li>
-      <li><b>Time series split</b>: חלון מתרחב, תמיד validation אחרי ה-train בזמן.</li>
+      <li><b>Stratified</b>: keeps the class ratio in every fold. A must with imbalanced data.</li>
+      <li><b>Group K-Fold</b>: all samples of the same user/patient in the same fold, otherwise the model learns to recognize the user and not the phenomenon.</li>
+      <li><b>Time series split</b>: an expanding window, with validation always after train in time.</li>
     </ul>
   </div>
   <div data-ex="kfold"></div>
 
-  <h2>Data Leakage: הבאג השקט</h2>
+  <h2>Data leakage: the silent bug</h2>
   <div class="concept">
-    <p>Leakage = מידע שלא יהיה זמין בזמן התחזית בייצור "נוזל" לאימון. התוצאה: ביצועים מדהימים ב-offline וכישלון בייצור. סימן אזהרה: AUC של 0.99 בבעיה קשה.</p>
+    <p>Leakage = information that won't be available at prediction time in production "leaks" into training. The result: amazing offline performance and failure in production. A warning sign: an AUC of 0.99 on a hard problem.</p>
     <ul class="tight">
-      <li><b>Target leakage</b>: feature שנגזר מה-label. למשל "סיבת ביטול המנוי" במודל שחוזה ביטול.</li>
-      <li><b>Preprocessing leakage</b>: חישוב ממוצע/סטיית תקן לנרמול, או imputation, על <b>כל</b> הנתונים לפני ה-split. צריך <code>fit</code> רק על ה-train (ב-sklearn: <code>Pipeline</code>).</li>
-      <li><b>Temporal leakage</b>: features שמחושבים עם נתונים מאחרי רגע התחזית. למשל "מספר רכישות החודש" כשהתחזית היא באמצע החודש. פתרון: <b>point-in-time correct joins</b>.</li>
-      <li><b>Duplicates</b>: אותה דוגמה (או כמעט) גם ב-train וגם ב-test.</li>
+      <li><b>Target leakage</b>: a feature derived from the label. For example "cancellation reason" in a model that predicts cancellation.</li>
+      <li><b>Preprocessing leakage</b>: computing the mean/std for normalization, or imputation, on <b>all</b> the data before the split. You must <code>fit</code> on train only (in sklearn: <code>Pipeline</code>).</li>
+      <li><b>Temporal leakage</b>: features computed with data from after the prediction moment. For example "purchases this month" when the prediction is made mid-month. The fix: <b>point-in-time correct joins</b>.</li>
+      <li><b>Duplicates</b>: the same (or nearly the same) example in both train and test.</li>
     </ul>
-    <div class="note interview"><b>בראיון:</b> כשמתארים פרויקט, להזכיר שבדקת leakage זה סימן לבגרות. כ-Full Stack, תחשוב על זה כמו race condition: לא רואים אותו בבדיקות, רק בייצור.</div>
+    <div class="note interview"><b>In the interview:</b> when you describe a project, mentioning that you checked for leakage is a sign of maturity. As a Full Stack developer, think of it like a race condition: you don't see it in testing, only in production.</div>
   </div>
 
-  <h2>Feature Engineering</h2>
+  <h2>Feature engineering</h2>
   <div class="concept">
     <div class="table-wrap"><table>
-      <thead><tr><th>סוג נתון</th><th>טיפול נפוץ</th></tr></thead>
+      <thead><tr><th>Data type</th><th>Common treatment</th></tr></thead>
       <tbody>
-        <tr><td>מספרי עם סקאלות שונות</td><td>StandardScaler (ממוצע 0, סטיית תקן 1) או MinMax. חשוב ל-kNN, SVM, רשתות ורגולריזציה. <b>לא</b> נחוץ לעצים.</td></tr>
-        <tr><td>מספרי עם זנב ארוך (הכנסה, ספירות)</td><td>\(\log(1+x)\), או binning</td></tr>
-        <tr><td>קטגורי, מעט ערכים</td><td>One-hot</td></tr>
-        <tr><td>קטגורי, הרבה ערכים (user_id, zip)</td><td>Target encoding (עם CV כדי למנוע leakage), hashing trick, או embedding נלמד</td></tr>
-        <tr><td>ערכים חסרים</td><td>Imputation (חציון/ממוצע) ועוד עמודה בינארית "היה חסר". לפעמים החוסר עצמו אינפורמטיבי.</td></tr>
-        <tr><td>זמן</td><td>שעה, יום בשבוע, חג; קידוד מחזורי עם sin/cos; "זמן מאז האירוע האחרון"</td></tr>
-        <tr><td>טקסט</td><td>TF-IDF כ-baseline, embeddings ממודל מאומן מראש</td></tr>
+        <tr><td>Numeric on different scales</td><td>StandardScaler (mean 0, std 1) or MinMax. Important for kNN, SVMs, neural networks and regularization. <b>Not</b> needed for trees.</td></tr>
+        <tr><td>Numeric with a long tail (income, counts)</td><td>\(\log(1+x)\), or binning</td></tr>
+        <tr><td>Categorical, few values</td><td>One-hot</td></tr>
+        <tr><td>Categorical, many values (user_id, zip)</td><td>Target encoding (with CV to avoid leakage), the hashing trick, or a learned embedding</td></tr>
+        <tr><td>Missing values</td><td>Imputation (median/mean) plus a binary "was missing" column. Sometimes the missingness itself is informative.</td></tr>
+        <tr><td>Time</td><td>Hour, day of week, holiday; cyclical encoding with sin/cos; "time since the last event"</td></tr>
+        <tr><td>Text</td><td>TF-IDF as a baseline, embeddings from a pretrained model</td></tr>
       </tbody>
     </table></div>
   </div>
 
-  <h2>נתונים לא מאוזנים</h2>
+  <h2>Imbalanced data</h2>
   <div class="concept">
-    <p>כש-99.9% מהדוגמאות שליליות, מודל שתמיד אומר "לא" מקבל accuracy של 99.9% ולא שווה כלום.</p>
+    <p>When 99.9% of the examples are negative, a model that always says "no" gets 99.9% accuracy and is worth nothing.</p>
     <ul class="tight">
-      <li><b>מדדים נכונים</b>: precision, recall, PR-AUC (פרק 6).</li>
-      <li><b>Class weights</b>: להעניש טעות על המיעוט יותר. <code>class_weight="balanced"</code>.</li>
-      <li><b>Resampling</b>: undersampling של הרוב, oversampling של המיעוט, SMOTE. רק על ה-train!</li>
-      <li><b>Threshold tuning</b>: לבחור את הסף לפי עלות עסקית של FP מול FN, לא 0.5 אוטומטית.</li>
-      <li>אם עשית undersampling, ההסתברויות שהמודל מחזיר כבר לא מכוילות. צריך לתקן אותן או לעשות calibration.</li>
+      <li><b>The right metrics</b>: precision, recall, PR-AUC (see Evaluation Metrics).</li>
+      <li><b>Class weights</b>: penalize mistakes on the minority more. <code>class_weight="balanced"</code>.</li>
+      <li><b>Resampling</b>: undersample the majority, oversample the minority, SMOTE. On train only!</li>
+      <li><b>Threshold tuning</b>: choose the threshold by the business cost of FP versus FN, not 0.5 by default.</li>
+      <li>If you undersampled, the probabilities the model returns are no longer calibrated. You need to correct them or run calibration.</li>
     </ul>
   </div>
 
   <div class="concept">
-    <h3>Curse of dimensionality</h3>
-    <p>ככל שיש יותר מימדים, הנקודות מתרחקות זו מזו וכל המרחקים נעשים דומים. kNN ו-clustering נפגעים קודם. צריך כמות נתונים שגדלה אקספוננציאלית כדי "למלא" את המרחב. פתרונות: feature selection, PCA, embeddings.</p>
+    <h3>The curse of dimensionality</h3>
+    <p>The more dimensions, the farther apart the points get and the more all distances look alike. kNN and clustering suffer first. You need an exponentially growing amount of data to "fill" the space. Fixes: feature selection, PCA, embeddings.</p>
   </div>
   `,
   exercises: {
     bv: {
-      title: "פירוק השגיאה",
-      task: String.raw`<p>למודל יש bias של 0.3, variance של 0.05, ורעש בנתונים \(\sigma^2 = 0.1\). מה ה-MSE הצפוי?</p>`,
+      title: "Error decomposition",
+      task: String.raw`<p>A model has a bias of 0.3, a variance of 0.05, and noise in the data \(\sigma^2 = 0.1\). What is the expected MSE?</p>`,
       answer: 0.24, tol: 0.001,
-      hint: String.raw`<p>שים לב שבנוסחה ה-bias בריבוע.</p>`,
-      solution: String.raw`<p>\(0.3^2 + 0.05 + 0.1 = 0.09 + 0.05 + 0.1 = 0.24\). גם מודל מושלם לא ירד מתחת ל-0.1.</p>`,
+      hint: String.raw`<p>Note that the bias is squared in the formula.</p>`,
+      solution: String.raw`<p>\(0.3^2 + 0.05 + 0.1 = 0.09 + 0.05 + 0.1 = 0.24\). Even a perfect model can't go below 0.1.</p>`,
     },
     kfold: {
       title: "K-Fold",
-      task: String.raw`<p>5-fold CV על 2,000 דוגמאות. על כמה דוגמאות מאומן כל אחד מ-5 המודלים?</p>`,
-      answer: 1600, tol: 0, placeholder: "מספר",
-      solution: String.raw`<p>כל fold הוא 400 דוגמאות. כל מודל מתאמן על 4 folds = 1,600 ונבדק על 400. כל דוגמה משמשת ל-validation בדיוק פעם אחת.</p>`,
+      task: String.raw`<p>5-fold CV on 2,000 samples. How many samples is each of the 5 models trained on?</p>`,
+      answer: 1600, tol: 0, placeholder: "number",
+      solution: String.raw`<p>Each fold is 400 samples. Each model trains on 4 folds = 1,600 and is tested on 400. Every sample is used for validation exactly once.</p>`,
     },
   },
   quiz: [
-    { q: "שגיאת train: 2%. שגיאת validation: 25%. מה המצב?",
-      o: ["Underfitting", "Overfitting (variance גבוה)", "המודל מושלם", "יש בעיה ב-learning rate"], a: 1,
-      why: "פער גדול בין train ל-validation הוא הסימן הקלאסי ל-overfitting. פתרונות: רגולריזציה, עוד נתונים, מודל פשוט יותר." },
-    { q: "שגיאת train ושגיאת validation שתיהן 30%, והן קרובות. מה יעזור?",
-      o: ["עוד נתונים מאותו סוג", "יותר dropout", "מודל מורכב יותר או features טובים יותר", "early stopping מוקדם יותר"], a: 2,
-      why: "שגיאה גבוהה בשניהם = bias גבוה (underfitting). המודל לא מספיק חזק. עוד נתונים לא יעזרו, ורגולריזציה רק תחמיר." },
-    { q: "איזו רגולריזציה נוטה לאפס משקלים לגמרי?",
+    { q: "Train error: 2%. Validation error: 25%. What is going on?",
+      o: ["Underfitting", "Overfitting (high variance)", "The model is perfect", "A learning rate problem"], a: 1,
+      why: "A big gap between train and validation is the classic sign of overfitting. Fixes: regularization, more data, a simpler model." },
+    { q: "Train and validation error are both 30%, and close to each other. What will help?",
+      o: ["More data of the same kind", "More dropout", "A more complex model or better features", "Stopping earlier"], a: 2,
+      why: "High error on both = high bias (underfitting). The model isn't strong enough. More data won't help, and regularization will only make it worse." },
+    { q: "Which regularization tends to zero out weights completely?",
       o: ["L2 (Ridge)", "Dropout", "Batch Normalization", "L1 (Lasso)"], a: 3,
-      why: "ל-L1 יש 'פינות' על הצירים, ושם האופטימום נוטה ליפול. לכן היא עושה feature selection." },
-    { q: "נרמלת את כל הנתונים עם StandardScaler ואז חילקת ל-train/test. מה הבעיה?",
-      o: ["Data leakage: הממוצע וסטיית התקן חושבו גם מה-test", "אין בעיה, כי הנרמול לא תלוי ב-labels", "StandardScaler לא עובד על נתוני test חדשים", "צריך MinMax כי StandardScaler מניח נורמליות"], a: 0,
-      why: "סטטיסטיקות ה-test נכנסו לאימון. צריך fit על ה-train בלבד ו-transform על השאר. Pipeline ב-sklearn עושה את זה נכון." },
-    { q: "מודל לחיזוי נטישת לקוחות קיבל AUC=0.99. אחד ה-features: 'מספר פניות לשירות לקוחות בחודש האחרון'. מה תבדוק קודם?",
-      o: ["להגדיל את המודל, כי AUC גבוה מראה שיש לו קיבולת", "אם ה-feature מחושב על תקופה שאחרי רגע התחזית", "להוסיף dropout כדי למנוע overfitting על ה-feature", "לעבור ל-accuracy כי AUC לא מתאים לבעיית נטישה"], a: 1,
-      why: "ביצועים טובים מדי בבעיה קשה הם דגל אדום ל-leakage. לקוח שכבר החליט לעזוב מתקשר לבטל, וזה 'מגלה' את ה-label." },
-    { q: "יש לך נתוני מטופלים, כמה רשומות לכל מטופל. איך תעשה CV?",
-      o: ["K-Fold רגיל עם ערבוב", "Leave-one-out", "Group K-Fold לפי מזהה מטופל", "בלי CV, רק train/test"], a: 2,
-      why: "אחרת רשומות של אותו מטופל יהיו גם ב-train וגם ב-validation, והמודל ילמד לזהות מטופלים ולא את המחלה." },
+      why: "L1 has 'corners' on the axes, and that is where the optimum tends to land. That is why it does feature selection." },
+    { q: "You scaled all the data with StandardScaler and then split into train/test. What is the problem?",
+      o: ["Data leakage: the mean and std were computed using the test set too", "No problem, since scaling doesn't depend on the labels", "StandardScaler doesn't work on new test data", "You need MinMax, because StandardScaler assumes normality"], a: 0,
+      why: "Test statistics leaked into training. Fit on train only and transform the rest. An sklearn Pipeline does this correctly." },
+    { q: "A churn model gets AUC=0.99. One feature is 'customer service contacts in the last month'. What do you check first?",
+      o: ["Make the model bigger, since a high AUC shows it has capacity", "Whether the feature covers a period after the prediction moment", "Add dropout to avoid overfitting on that feature", "Switch to accuracy, because AUC doesn't suit churn"], a: 1,
+      why: "Performance that is too good on a hard problem is a red flag for leakage. A customer who has already decided to leave calls to cancel, and that 'reveals' the label." },
+    { q: "You have patient data with several records per patient. How do you do CV?",
+      o: ["Regular K-Fold with shuffling", "Leave-one-out", "Group K-Fold by patient ID", "No CV, just train/test"], a: 2,
+      why: "Otherwise records of the same patient end up in both train and validation, and the model learns to recognize patients instead of the disease." },
   ],
   open: [
-    { q: "הסבר את ה-bias-variance tradeoff ואיך מאבחנים אותו בפועל.",
-      a: String.raw`<p>שגיאת המודל מתפרקת ל-bias² (הנחות פשטניות מדי), variance (רגישות לדגימה הספציפית של הנתונים) ורעש בלתי ניתן להורדה. מודל מורכב יותר מוריד bias ומעלה variance.</p>
-      <p><b>אבחון:</b> משווים שגיאת train לשגיאת validation, ולשגיאה "אנושית" או baseline. train גבוה ⇒ bias. פער גדול ⇒ variance. learning curves עוזרות להחליט אם עוד נתונים ישתלמו.</p>
-      <p><b>טיפול:</b> bias ⇒ מודל חזק יותר, features, פחות רגולריזציה. variance ⇒ נתונים, רגולריזציה, ensembles, augmentation.</p>` },
-    { q: "תן דוגמאות ל-data leakage שנתקלת בהן או שאתה מכיר, ואיך מונעים.",
-      a: String.raw`<ul class="tight"><li>נרמול/imputation על כל ה-dataset לפני split ⇒ Pipeline שמתאים רק על train.</li>
-      <li>Target encoding בלי CV ⇒ encoding out-of-fold.</li>
-      <li>Features עם מידע מהעתיד ⇒ point-in-time joins, feature store עם timestamps, split לפי זמן.</li>
-      <li>אותו משתמש ב-train וב-test ⇒ group split.</li>
-      <li>Duplicates ⇒ dedup לפני split.</li></ul>
-      <p>ובאופן כללי: לשאול על כל feature "האם הערך הזה ידוע ברגע שהמודל צריך לחזות בייצור?".</p>` },
-    { q: "יש לך 1% דוגמאות חיוביות. איך אתה ניגש לבעיה?",
-      a: String.raw`<p>קודם מדדים: לא accuracy, אלא precision/recall/PR-AUC, ולהבין מה העלות של FP מול FN בעסק.</p>
-      <p>אחר כך: baseline עם class weights; ניסוי עם undersampling של השליליים (גם מאיץ אימון) או oversampling; מודלים שמתמודדים טוב (gradient boosting עם <code>scale_pos_weight</code>); בחירת threshold לפי עקומת PR והעלות העסקית; ובדיקה שה-split הוא stratified.</p>
-      <p>אם צריך הסתברויות אמיתיות (למשל לתמחור), לכייל אחרי resampling.</p>` },
+    { q: "Explain the bias-variance tradeoff and how you diagnose it in practice.",
+      a: String.raw`<p>A model's error decomposes into bias² (overly simple assumptions), variance (sensitivity to the specific data sample) and irreducible noise. A more complex model lowers bias and raises variance.</p>
+      <p><b>Diagnosis:</b> compare train error to validation error, and to "human" error or a baseline. High train error ⇒ bias. A big gap ⇒ variance. Learning curves help decide whether more data will pay off.</p>
+      <p><b>Treatment:</b> bias ⇒ a stronger model, features, less regularization. Variance ⇒ data, regularization, ensembles, augmentation.</p>` },
+    { q: "Give examples of data leakage you have seen or know of, and how to prevent them.",
+      a: String.raw`<ul class="tight"><li>Normalization/imputation on the whole dataset before the split ⇒ a Pipeline that fits on train only.</li>
+      <li>Target encoding without CV ⇒ out-of-fold encoding.</li>
+      <li>Features with information from the future ⇒ point-in-time joins, a feature store with timestamps, a time-based split.</li>
+      <li>The same user in train and test ⇒ a group split.</li>
+      <li>Duplicates ⇒ dedup before the split.</li></ul>
+      <p>And in general: ask of every feature, "is this value known at the moment the model has to predict in production?".</p>` },
+    { q: "You have 1% positive examples. How do you approach the problem?",
+      a: String.raw`<p>Metrics first: not accuracy, but precision/recall/PR-AUC, and understand the business cost of FP versus FN.</p>
+      <p>Then: a baseline with class weights; try undersampling the negatives (it also speeds up training) or oversampling; models that cope well (gradient boosting with <code>scale_pos_weight</code>); pick the threshold from the PR curve and the business cost; and check that the split is stratified.</p>
+      <p>If you need real probabilities (for pricing, for example), calibrate after resampling.</p>` },
   ],
 });
 
@@ -179,12 +179,12 @@ G.chapter({
 G.widget("poly", (el) => {
   el.className = "widget";
   el.innerHTML = String.raw`
-    <h3>Overfitting חי</h3>
-    <div class="sub">12 נקודות אימון (כחול) מעקומה אמיתית עם רעש. מתאימים פולינום. הנקודות האפורות הן test. הגדל את הדרגה ותראה מתי ה-test מתחיל לסבול, ואז הוסף רגולריזציה.</div>
-    <svg viewBox="0 0 400 230" role="img" aria-label="התאמת פולינום לנקודות"></svg>
+    <h3>Live overfitting</h3>
+    <div class="sub">12 training points (blue) from a true curve plus noise, fitted with a polynomial. The gray points are the test set. Raise the degree and see when the test error starts to suffer, then add regularization.</div>
+    <svg viewBox="0 0 400 230" role="img" aria-label="A polynomial fitted to points"></svg>
     <div class="ctrl">
-      <label>דרגת הפולינום <input type="range" min="1" max="11" step="1" value="3"><output></output></label>
-      <label>רגולריזציה \(\log_{10}\lambda\) <input type="range" min="-8" max="1" step="0.5" value="-8"><output></output></label>
+      <label>Polynomial degree <input type="range" min="1" max="11" step="1" value="3"><output></output></label>
+      <label>Regularization \(\log_{10}\lambda\) <input type="range" min="-8" max="1" step="0.5" value="-8"><output></output></label>
     </div>
     <div class="stats">
       <div class="stat"><b data-s="tr"></b><small>Train MSE</small></div>
@@ -245,10 +245,10 @@ G.widget("poly", (el) => {
     q("te").textContent = te > 99 ? ">99" : te.toFixed(3);
     q("w").textContent = Math.hypot(...w.slice(1)) > 999 ? ">999" : Math.hypot(...w.slice(1)).toFixed(1);
     q("msg").textContent = te > 0.12 && tr > 0.08
-      ? "Underfitting: גם ה-train וגם ה-test גרועים. המודל פשוט מדי (bias)."
+      ? "Underfitting: both train and test are poor. The model is too simple (bias)."
       : te > tr * 2.2 && te > 0.09
-        ? "Overfitting: ה-train כמעט מושלם, ה-test מתדרדר והמשקלים מתפוצצים. נסה להעלות את λ."
-        : "איזון טוב: הקו הכתום קרוב לעקומה האמיתית (מקווקו ירוק).";
+        ? "Overfitting: train is almost perfect, test is getting worse and the weights blow up. Try raising λ."
+        : "A good balance: the orange line is close to the true curve (dashed green).";
   }
   ins.forEach(i => i.addEventListener("input", draw));
   draw();

@@ -1,9 +1,7 @@
-/* Chapter 0: Linear algebra basics (English, LTR).
-   lang: "en" makes the engine render this chapter left-to-right with English UI strings. */
+/* Chapter 0: Linear algebra basics. */
 G.chapter({
   id: "la-basics",
   group: "math",
-  lang: "en",
   title: "Linear Algebra Basics",
   sub: "A ground-up refresher: vectors, dot products, matrices, multiplication, determinants, inverses and rank",
   intro: String.raw`This chapter rebuilds linear algebra from zero, slowly and with worked examples. If you are rusty, start here before the ML-focused linear algebra chapter. Every idea comes with the question "what does this look like in ML code?", because that is how interviewers ask about it.`,
@@ -184,7 +182,7 @@ G.chapter({
   <div class="concept">
     <p>Most vectors change direction when a matrix acts on them. An <b>eigenvector</b> is a special direction that only gets stretched (or flipped), and the stretch factor is its <b>eigenvalue</b>:</p>
     <div class="math">\[ Av = \lambda v \qquad \begin{pmatrix} 2 & 0 \\ 0 & 3 \end{pmatrix}\begin{pmatrix} 1 \\ 0 \end{pmatrix} = 2\begin{pmatrix} 1 \\ 0 \end{pmatrix} \]</div>
-    <p>For a diagonal matrix the eigenvectors are the axes and the eigenvalues are the diagonal entries. The next chapter (in Hebrew) builds on this for PCA and SVD. In the widget above, try the stretch preset: the axes keep their direction, so they are the eigenvectors.</p>
+    <p>For a diagonal matrix the eigenvectors are the axes and the eigenvalues are the diagonal entries. The next chapter builds on this for PCA and SVD. In the widget above, try the stretch preset: the axes keep their direction, so they are the eigenvectors.</p>
   </div>
 
   <h2>14. NumPy cheat sheet</h2>

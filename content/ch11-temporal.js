@@ -3,20 +3,20 @@ G.chapter({
   id: "temporal",
   group: "sys",
   title: "Temporal",
-  sub: "Durable execution: Workflows, Activities, Event History ו-Replay, דטרמיניזם, Retries, Signals ו-Sagas",
+  sub: "Durable execution: workflows, activities, event history and replay, determinism, retries, signals and sagas",
   main: true,
-  intro: String.raw`Temporal פותר בעיה שכל מפתח Backend מכיר: תהליך של כמה שלבים, עם קריאות לשירותים חיצוניים, המתנות של שעות או ימים, ו-retries. בדרך כלל זה נגמר בתורים, cron jobs, טבלת status ו-if-ים. ב-Temporal כותבים את התהליך כקוד רגיל, והמערכת מבטיחה שהוא ירוץ עד הסוף, גם אם שרתים קורסים באמצע.`,
+  intro: String.raw`Temporal solves a problem every backend developer knows: a process with several steps, calls to external services, waits of hours or days, and retries. It usually ends up as queues, cron jobs, a status table and a pile of ifs. In Temporal you write the process as ordinary code, and the system guarantees it runs to completion, even if servers crash in the middle.`,
   html: String.raw`
-  <h2>הבעיה</h2>
+  <h2>The problem</h2>
   <div class="concept">
-    <p>נניח pipeline לאימון מודל: לשלוף נתונים (10 דק'), לאמן על GPU (6 שעות), להעריך, <b>לחכות לאישור</b> של data scientist (אולי יומיים), לפרוס canary, לחכות שעה ולבדוק מדדים, ולקדם או לבצע rollback.</p>
-    <p>מה קורה כשה-worker קורס אחרי 5 שעות אימון? כשה-API של הפריסה מחזיר 503? איפה שומרים שאנחנו "מחכים לאישור"? הפתרון הקלאסי: טבלת <code>jobs</code> עם עמודת status, תור, cron שבודק timeouts, וקוד retries בכל מקום. מסובך, ומלא באגים בדיוק במקרי הקצה.</p>
-    <div class="note key"><b>הרעיון של Temporal: Durable Execution.</b> אתה כותב פונקציה רגילה עם <code>await</code>, <code>sleep</code> ו-<code>try/catch</code>. Temporal שומר כל צעד שהושלם, ואם התהליך קורס, הוא ממשיך מאותה נקודה בדיוק, עם אותם משתנים מקומיים, כאילו כלום לא קרה.</div>
+    <p>Picture a model training pipeline: fetch data (10 min), train on a GPU (6 hours), evaluate, <b>wait for approval</b> from a data scientist (maybe two days), deploy a canary, wait an hour and check the metrics, then promote or roll back.</p>
+    <p>What happens when the worker crashes after 5 hours of training? When the deployment API returns 503? Where do you record that we are "waiting for approval"? The classic solution: a <code>jobs</code> table with a status column, a queue, a cron that checks for timeouts, and retry code everywhere. Complicated, and full of bugs exactly in the edge cases.</p>
+    <div class="note key"><b>Temporal's idea: durable execution.</b> You write an ordinary function with <code>await</code>, <code>sleep</code> and <code>try/catch</code>. Temporal records every completed step, and if the process crashes, it resumes from exactly the same point, with the same local variables, as if nothing happened.</div>
   </div>
 
-  <h2>הארכיטקטורה</h2>
+  <h2>The architecture</h2>
   <figure class="diagram">
-    <svg viewBox="0 0 720 220" role="img" aria-label="ארכיטקטורת Temporal" direction="ltr">
+    <svg viewBox="0 0 720 220" role="img" aria-label="Temporal architecture">
       <defs><marker id="ar11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink-soft)"/></marker></defs>
       <rect x="10" y="80" width="130" height="56" rx="10" class="d-box"/><text x="75" y="104" class="d-label" text-anchor="middle">Client</text><text x="75" y="122" class="d-small" text-anchor="middle">API / CLI / Kafka</text>
       <rect x="190" y="20" width="300" height="180" rx="14" class="d-acc" fill-opacity=".4"/><text x="340" y="42" class="d-label" text-anchor="middle">Temporal Service</text>
@@ -31,18 +31,18 @@ G.chapter({
       <path d="M538 65H472" class="d-line" marker-end="url(#ar11)"/><path d="M538 155H472" class="d-line" marker-end="url(#ar11)"/>
       <text x="505" y="58" class="d-small" text-anchor="middle">poll</text><text x="505" y="148" class="d-small" text-anchor="middle">poll</text>
     </svg>
-    <figcaption>השרת של Temporal לא מריץ את הקוד שלך. הוא שומר את ה-history ומחלק משימות דרך task queues. ה-workers הם תהליכים שלך (בכל שפה: Go, Java, Python, TypeScript, .NET), שמושכים (poll) משימות ומחזירים תוצאות. כדי לגדול, מוסיפים workers.</figcaption>
+    <figcaption>The Temporal server doesn't run your code. It stores the history and hands out tasks through task queues. The workers are your processes (in any language: Go, Java, Python, TypeScript, .NET), which poll for tasks and report results. To scale, you add workers.</figcaption>
   </figure>
 
-  <h2>Workflow ו-Activity</h2>
+  <h2>Workflows and activities</h2>
   <div class="table-wrap"><table>
     <thead><tr><th></th><th>Workflow</th><th>Activity</th></tr></thead>
     <tbody>
-      <tr><td><b>מה זה</b></td><td>קוד התזמור: הלוגיקה, הסדר, ההחלטות</td><td>יחידת עבודה עם side effects: קריאה ל-API, DB, אימון, שליחת מייל</td></tr>
-      <tr><td><b>כללים</b></td><td><b>חייב להיות דטרמיניסטי</b>. בלי I/O, בלי זמן מערכת, בלי random</td><td>הכול מותר</td></tr>
-      <tr><td><b>כשל</b></td><td>לא "נכשל" מקריסת worker; ממשיך ב-replay</td><td>נכשל ומנוסה שוב לפי RetryPolicy</td></tr>
-      <tr><td><b>הבטחה</b></td><td>רץ עד הסוף (ימים, חודשים)</td><td><b>at-least-once</b>, ולכן חייב להיות <b>אידמפוטנטי</b></td></tr>
-      <tr><td><b>משך</b></td><td>בלי הגבלה (עם Continue-As-New)</td><td>מוגבל ב-timeouts; ארוך ⇒ heartbeats</td></tr>
+      <tr><td><b>What it is</b></td><td>The orchestration code: the logic, the order, the decisions</td><td>A unit of work with side effects: an API call, the DB, training, sending an email</td></tr>
+      <tr><td><b>Rules</b></td><td><b>Must be deterministic</b>. No I/O, no system time, no random</td><td>Anything goes</td></tr>
+      <tr><td><b>Failure</b></td><td>Doesn't "fail" when a worker crashes; it continues via replay</td><td>Fails and is retried according to its RetryPolicy</td></tr>
+      <tr><td><b>Guarantee</b></td><td>Runs to completion (days, months)</td><td><b>At-least-once</b>, so it must be <b>idempotent</b></td></tr>
+      <tr><td><b>Duration</b></td><td>Unlimited (with Continue-As-New)</td><td>Bounded by timeouts; long ⇒ heartbeats</td></tr>
     </tbody>
   </table></div>
 
@@ -92,77 +92,77 @@ class TrainingPipeline:
         await workflow.execute_activity(deploy_canary, uri, ...)
         await workflow.sleep(timedelta(hours=1))           <span class="c"># durable timer</span>
         ...</code></pre>
-  <div class="note interview"><b>בראיון:</b> שים לב מה <b>אין</b> כאן: טבלת status, cron, תור, קוד retries. ה-<code>sleep</code> של שעה וה-<code>wait_condition</code> של 3 ימים לא תופסים worker. הם נשמרים כ-timer בשרת, וה-workflow "מתעורר" כשצריך, אפילו על worker אחר.</div>
+  <div class="note interview"><b>In the interview:</b> notice what is <b>not</b> here: a status table, a cron, a queue, retry code. The one-hour <code>sleep</code> and the three-day <code>wait_condition</code> don't hold a worker. They are stored as timers on the server, and the workflow "wakes up" when needed, even on a different worker.</div>
 
-  <h2>Event History ו-Replay: איך זה עובד</h2>
+  <h2>Event history and replay: how it works</h2>
   <div class="concept">
-    <p>כל דבר שקורה ל-workflow נרשם כ-<b>event</b> ב-history שלו בשרת: <code>WorkflowExecutionStarted</code>, <code>ActivityTaskScheduled</code>, <code>ActivityTaskCompleted</code> (עם התוצאה), <code>TimerStarted</code>, <code>WorkflowExecutionSignaled</code>…</p>
-    <p>כשה-worker קורס, worker אחר לוקח את ה-workflow ו<b>מריץ את הקוד מההתחלה</b>. אבל כל פעם שהקוד מבקש להריץ activity שכבר מופיעה ב-history כ"הושלמה", ה-SDK <b>לא מריץ אותה שוב</b>. הוא מחזיר מיד את התוצאה השמורה. כך הקוד "מדלג" עד לנקודה שבה עצר, עם כל המשתנים המקומיים משוחזרים, וממשיך משם.</p>
-    <p>זה גם הסבר ל<b>דטרמיניזם</b>: ה-replay עובד רק אם הקוד מקבל את אותן החלטות בדיוק בכל ריצה. אם בריצה המקורית <code>random()</code> החזיר 0.3 והקוד הריץ activity A, וב-replay הוא החזיר 0.8 והקוד מבקש activity B, ה-SDK רואה שהפקודה לא תואמת את ה-history וזורק <b>non-determinism error</b>.</p>
-    <div class="note ee"><b>מהתואר בחשמל:</b> זו מכונת מצבים שה-history הוא רצף הכניסות שלה. מאותו מצב התחלתי, אותה סדרת כניסות חייבת להוביל לאותו מצב. רכיב לא דטרמיניסטי במשוב שובר את השחזור.</div>
+    <p>Everything that happens to a workflow is recorded as an <b>event</b> in its history on the server: <code>WorkflowExecutionStarted</code>, <code>ActivityTaskScheduled</code>, <code>ActivityTaskCompleted</code> (with the result), <code>TimerStarted</code>, <code>WorkflowExecutionSignaled</code>…</p>
+    <p>When the worker crashes, another worker picks up the workflow and <b>runs the code from the beginning</b>. But every time the code asks to run an activity that already appears in the history as "completed", the SDK <b>doesn't run it again</b>. It immediately returns the stored result. So the code "skips ahead" to the point where it stopped, with all local variables restored, and continues from there.</p>
+    <p>This is also why <b>determinism</b> matters: replay only works if the code makes exactly the same decisions on every run. If in the original run <code>random()</code> returned 0.3 and the code ran activity A, and on replay it returns 0.8 and the code asks for activity B, the SDK sees that the command doesn't match the history and throws a <b>non-determinism error</b>.</p>
+    <div class="note ee"><b>From your EE degree:</b> it is a state machine whose history is its input sequence. From the same initial state, the same input sequence must lead to the same state. A non-deterministic element in the feedback loop breaks the reconstruction.</div>
   </div>
   <div data-widget="replay"></div>
 
   <div class="concept">
-    <h3>כללי הדטרמיניזם בקוד workflow</h3>
+    <h3>Determinism rules in workflow code</h3>
     <div class="table-wrap"><table>
-      <thead><tr><th>❌ אסור</th><th>✅ במקום</th></tr></thead>
+      <thead><tr><th>❌ Not allowed</th><th>✅ Instead</th></tr></thead>
       <tbody>
-        <tr><td><code>datetime.now()</code>, <code>Date.now()</code></td><td><code>workflow.now()</code> (הזמן מה-history)</td></tr>
-        <tr><td><code>random()</code>, <code>uuid4()</code></td><td><code>workflow.random()</code>, <code>workflow.uuid4()</code>, או side effect</td></tr>
-        <tr><td><code>time.sleep()</code></td><td><code>workflow.sleep()</code> (durable timer)</td></tr>
-        <tr><td>HTTP, DB, קבצים, משתני סביבה</td><td>activity</td></tr>
-        <tr><td>threads, איטרציה על dict/set בסדר לא מובטח</td><td>ה-API האסינכרוני של ה-SDK, סדר מפורש</td></tr>
-        <tr><td>לשנות את סדר הקריאות בקוד ולפרוס כשיש workflows רצים</td><td><b>Versioning</b>: <code>workflow.patched("v2")</code> / <code>GetVersion</code>, או Worker Versioning</td></tr>
+        <tr><td><code>datetime.now()</code>, <code>Date.now()</code></td><td><code>workflow.now()</code> (time from the history)</td></tr>
+        <tr><td><code>random()</code>, <code>uuid4()</code></td><td><code>workflow.random()</code>, <code>workflow.uuid4()</code>, or a side effect</td></tr>
+        <tr><td><code>time.sleep()</code></td><td><code>workflow.sleep()</code> (a durable timer)</td></tr>
+        <tr><td>HTTP, DB, files, environment variables</td><td>An activity</td></tr>
+        <tr><td>Threads, iterating over a dict/set in no guaranteed order</td><td>The SDK's async API, explicit ordering</td></tr>
+        <tr><td>Changing the order of calls and deploying while workflows are running</td><td><b>Versioning</b>: <code>workflow.patched("v2")</code> / <code>GetVersion</code>, or Worker Versioning</td></tr>
       </tbody>
     </table></div>
-    <p>ה-SDK של Python ו-TypeScript מריצים את קוד ה-workflow ב-sandbox שתופס חלק מהטעויות האלה. ושווה להריץ <b>replay tests</b> ב-CI: לוקחים histories אמיתיים מייצור ומריצים מולם את הקוד החדש.</p>
+    <p>The Python and TypeScript SDKs run workflow code in a sandbox that catches some of these mistakes. And it's worth running <b>replay tests</b> in CI: take real histories from production and replay the new code against them.</p>
   </div>
 
-  <h2>Retries ו-Timeouts</h2>
+  <h2>Retries and timeouts</h2>
   <div class="concept">
-    <p>ל-activities יש <b>RetryPolicy</b> כברירת מחדל: ניסיונות בלי הגבלה, עם exponential backoff.</p>
+    <p>Activities have a <b>RetryPolicy</b> by default: unlimited attempts, with exponential backoff.</p>
     <ul class="tight">
-      <li><code>initial_interval</code> (1s), <code>backoff_coefficient</code> (2.0), <code>maximum_interval</code> (100× ההתחלתי), <code>maximum_attempts</code> (0 = בלי הגבלה), <code>non_retryable_error_types</code> (למשל "כרטיס אשראי לא תקין": אין טעם לנסות שוב).</li>
+      <li><code>initial_interval</code> (1s), <code>backoff_coefficient</code> (2.0), <code>maximum_interval</code> (100× the initial), <code>maximum_attempts</code> (0 = unlimited), <code>non_retryable_error_types</code> (for example "invalid credit card": no point in retrying).</li>
     </ul>
     <div class="table-wrap"><table>
-      <thead><tr><th>Activity timeout</th><th>מודד</th><th>למה</th></tr></thead>
+      <thead><tr><th>Activity timeout</th><th>Measures</th><th>Why</th></tr></thead>
       <tbody>
-        <tr><td><b>Start-To-Close</b></td><td>ניסיון בודד, מרגע שה-worker התחיל</td><td>לזהות worker שקרס או נתקע. <b>תמיד</b> להגדיר (או Schedule-To-Close)</td></tr>
-        <tr><td><b>Schedule-To-Close</b></td><td>כל הניסיונות יחד, כולל המתנה בתור</td><td>"עד מתי זה עדיין רלוונטי"</td></tr>
-        <tr><td><b>Schedule-To-Start</b></td><td>זמן המתנה בתור</td><td>לזהות שאין workers (נדיר)</td></tr>
-        <tr><td><b>Heartbeat</b></td><td>זמן מקסימלי בין heartbeats</td><td>activity ארוך (אימון של 8 שעות): זיהוי קריסה תוך 2 דקות ולא 8 שעות, ו-retry שממשיך מה-epoch האחרון לפי ה-heartbeat details</td></tr>
+        <tr><td><b>Start-To-Close</b></td><td>A single attempt, from when the worker started</td><td>Detect a worker that crashed or got stuck. <b>Always</b> set it (or Schedule-To-Close)</td></tr>
+        <tr><td><b>Schedule-To-Close</b></td><td>All attempts together, including time waiting in the queue</td><td>"Until when is this still relevant"</td></tr>
+        <tr><td><b>Schedule-To-Start</b></td><td>Time waiting in the queue</td><td>Detect that there are no workers (rare)</td></tr>
+        <tr><td><b>Heartbeat</b></td><td>Maximum time between heartbeats</td><td>A long activity (8 hours of training): detect a crash within 2 minutes, not 8 hours, and retry from the last epoch using the heartbeat details</td></tr>
       </tbody>
     </table></div>
-    <div class="note trap"><b>מלכודת:</b> בגלל ה-retries, activity עלול לרוץ יותר מפעם אחת: ה-worker סיים לחייב את הכרטיס וקרס לפני שדיווח. לכן activities חייבים להיות <b>אידמפוטנטיים</b>: idempotency key (למשל workflow ID + activity ID) ב-API של התשלומים, upsert ב-DB.</div>
+    <div class="note trap"><b>Trap:</b> because of retries, an activity may run more than once: the worker finished charging the card and crashed before reporting. So activities must be <b>idempotent</b>: an idempotency key (for example workflow ID + activity ID) in the payments API, an upsert in the DB.</div>
   </div>
   <div data-ex="retry"></div>
 
-  <h2>תקשורת עם workflow רץ</h2>
+  <h2>Talking to a running workflow</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Signal</b>: הודעה אסינכרונית <b>שמשנה</b> state ("המשתמש אישר", "בטל"). נרשם ב-history. השולח לא מקבל תשובה.</li>
-      <li><b>Query</b>: קריאה סינכרונית <b>לקריאת</b> state ("באיזה שלב אתה?"). לא משנה כלום ולא נרשם ב-history.</li>
-      <li><b>Update</b>: סינכרוני <b>ומשנה</b> state, עם validator ועם ערך חוזר. ("הוסף פריט לעגלה, והחזר את הסכום החדש".)</li>
+      <li><b>Signal</b>: an asynchronous message that <b>changes</b> state ("the user approved", "cancel"). Recorded in the history. The sender gets no answer.</li>
+      <li><b>Query</b>: a synchronous call to <b>read</b> state ("which stage are you at?"). Changes nothing and isn't recorded in the history.</li>
+      <li><b>Update</b>: synchronous <b>and</b> changes state, with a validator and a return value. ("Add an item to the cart, and return the new total.")</li>
     </ul>
   </div>
 
-  <h2>יכולות נוספות שחשוב להכיר</h2>
+  <h2>More features worth knowing</h2>
   <div class="concept">
     <dl class="gloss" style="box-shadow:none;margin:0">
-      <dt>Workflow ID</dt><dd>מזהה עסקי שאתה בוחר (<code>order-123</code>). Temporal לא יפתח שני workflows רצים עם אותו ID, וזה dedup טבעי: לחיצה כפולה על "שלם" לא תתחיל שני תהליכים.</dd>
-      <dt>Task Queue</dt><dd>תור משימות בשם. workers מאזינים לתורים ספציפיים, וכך מנתבים activities של GPU ל-workers עם GPU.</dd>
-      <dt>Child Workflow</dt><dd>workflow שמתחיל workflow. לפיצול עבודה גדולה (fan-out לאלף shards) ולהגבלת גודל ה-history.</dd>
-      <dt>Continue-As-New</dt><dd>ה-history מוגבל (אזהרות סביב 10K events, ומגבלה קשיחה סביב 50K events / 50MB). workflow שרץ "לנצח" (למשל לולאה שמעבדת הודעות) סוגר את הריצה ומתחיל ריצה חדשה עם אותו ID וה-state כקלט.</dd>
-      <dt>Schedules</dt><dd>תחליף ל-cron, עם pause, backfill ומדיניות חפיפה.</dd>
-      <dt>Search Attributes</dt><dd>שדות לחיפוש workflows ב-UI וב-API ("כל האימונים של מודל X שנכשלו").</dd>
-      <dt>Local Activity</dt><dd>activity קצר שרץ באותו worker בלי סבב לשרת. מהיר יותר, פחות ערבויות.</dd>
+      <dt>Workflow ID</dt><dd>A business identifier you choose (<code>order-123</code>). Temporal won't open two running workflows with the same ID, which is natural dedup: a double click on "Pay" won't start two processes.</dd>
+      <dt>Task Queue</dt><dd>A named task queue. Workers listen on specific queues, which is how you route GPU activities to workers with GPUs.</dd>
+      <dt>Child Workflow</dt><dd>A workflow that starts a workflow. For splitting up large work (fan-out to a thousand shards) and to limit history size.</dd>
+      <dt>Continue-As-New</dt><dd>The history is limited (warnings around 10K events, and a hard limit around 50K events / 50MB). A workflow that runs "forever" (for example a loop that processes messages) closes its run and starts a new run with the same ID and the state as input.</dd>
+      <dt>Schedules</dt><dd>A replacement for cron, with pause, backfill and an overlap policy.</dd>
+      <dt>Search Attributes</dt><dd>Fields for searching workflows in the UI and API ("every failed training run of model X").</dd>
+      <dt>Local Activity</dt><dd>A short activity that runs in the same worker without a round trip to the server. Faster, with fewer guarantees.</dd>
     </dl>
   </div>
 
-  <h2>Saga עם Temporal</h2>
+  <h2>A saga with Temporal</h2>
   <div class="concept">
-    <p>בפרק 9 ראינו Saga: רצף צעדים עם פעולות מפצות. ב-Temporal זה <code>try/except</code> רגיל:</p>
+    <p>In the backend chapter we saw the saga: a sequence of steps with compensating actions. In Temporal it is a plain <code>try/except</code>:</p>
     <pre><code>compensations = []
 try:
     await workflow.execute_activity(reserve_inventory, order, ...)
@@ -174,83 +174,83 @@ except ActivityError:
     for comp in reversed(compensations):
         await workflow.execute_activity(comp, order, ...)
     raise</code></pre>
-    <p>מכיוון שה-workflow עמיד, הפיצוי <b>יקרה</b> גם אם ה-worker קרס באמצע. וזה בדיוק החלק הקשה לממש לבד.</p>
+    <p>Because the workflow is durable, the compensation <b>will happen</b> even if the worker crashes in the middle. And that is exactly the hard part to build yourself.</p>
   </div>
 
-  <h2>Temporal מול כלים אחרים</h2>
+  <h2>Temporal vs other tools</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>כלי</th><th>מודל</th><th>מתי עדיף</th></tr></thead>
+    <thead><tr><th>Tool</th><th>Model</th><th>When it's better</th></tr></thead>
     <tbody>
-      <tr><td><b>Kafka</b></td><td>זרם אירועים</td><td>להעביר אירועים בין מערכות. <b>משלים</b>, לא מתחרה: צרכן Kafka יכול להתחיל workflow או לשלוח לו signal, ו-activity יכול לפרסם לקפקא.</td></tr>
-      <tr><td><b>Airflow</b></td><td>DAG מתוזמן (batch)</td><td>ETL יומי, תלויות בין טבלאות, צוותי data. Temporal עדיף לתהליכים דינמיים, מונחי אירועים, ארוכים, עם אינטראקציה (signals) ו-latency נמוך.</td></tr>
-      <tr><td><b>Celery / RQ</b></td><td>task queue</td><td>משימות רקע עצמאיות וקצרות. בלי state בין משימות.</td></tr>
-      <tr><td><b>AWS Step Functions</b></td><td>state machine ב-JSON, מנוהל</td><td>בתוך AWS ותהליכים פשוטים. Temporal: קוד אמיתי, בדיקות, כל ענן.</td></tr>
+      <tr><td><b>Kafka</b></td><td>An event stream</td><td>Moving events between systems. <b>Complementary</b>, not a competitor: a Kafka consumer can start a workflow or signal it, and an activity can publish to Kafka.</td></tr>
+      <tr><td><b>Airflow</b></td><td>A scheduled DAG (batch)</td><td>Daily ETL, dependencies between tables, data teams. Temporal is better for dynamic, event-driven, long-running processes with interaction (signals) and low latency.</td></tr>
+      <tr><td><b>Celery / RQ</b></td><td>A task queue</td><td>Short, independent background tasks. No state between tasks.</td></tr>
+      <tr><td><b>AWS Step Functions</b></td><td>A managed state machine in JSON</td><td>Inside AWS and for simple processes. Temporal: real code, tests, any cloud.</td></tr>
     </tbody>
   </table></div>
 
-  <h2>Temporal ב-ML</h2>
+  <h2>Temporal in ML</h2>
   <div class="concept">
     <ul class="tight">
-      <li><b>Training pipelines</b>: כמו בדוגמה. activities ארוכים עם heartbeats, task queue נפרד ל-GPU, אישור אנושי דרך signal, canary ו-rollback.</li>
-      <li><b>Batch inference / backfills</b>: workflow הורה מפצל מיליון רשומות ל-child workflows או activities, עם שליטה בקצב (כדי לא להפיל את ה-DB) ו-resume אחרי כשל.</li>
-      <li><b>LLM agents</b>: כל קריאה למודל וכל tool call הם activities. ה-agent שורד קריסות, rate limits (retries) ו-human-in-the-loop, וכל צעד נראה ב-history לדיבוג.</li>
-      <li><b>Data pipelines מונחי אירועים</b>: קובץ חדש ב-S3 ⇒ workflow של validation, features ועדכון.</li>
+      <li><b>Training pipelines</b>: as in the example. Long activities with heartbeats, a separate task queue for GPUs, human approval via a signal, canary and rollback.</li>
+      <li><b>Batch inference / backfills</b>: a parent workflow splits a million records into child workflows or activities, with rate control (so it doesn't take down the DB) and resume after failure.</li>
+      <li><b>LLM agents</b>: every model call and every tool call is an activity. The agent survives crashes, rate limits (retries) and human-in-the-loop, and every step is visible in the history for debugging.</li>
+      <li><b>Event-driven data pipelines</b>: a new file in S3 ⇒ a workflow for validation, features and updates.</li>
     </ul>
-    <div class="note interview"><b>בראיון:</b> משפט טוב לסיכום: "Temporal נותן לי durable execution: אני כותב את הלוגיקה העסקית כקוד רגיל, והוא אחראי על state, retries, timers ו-recovery. המחיר הוא שקוד ה-workflow חייב להיות דטרמיניסטי, וה-activities אידמפוטנטיים."</div>
+    <div class="note interview"><b>In the interview:</b> a good one-line summary: "Temporal gives me durable execution: I write the business logic as ordinary code, and it takes care of state, retries, timers and recovery. The price is that workflow code must be deterministic, and activities idempotent."</div>
   </div>
   `,
   exercises: {
     retry: {
-      title: "חישוב backoff",
-      task: String.raw`<p>RetryPolicy: <code>initial_interval=2s</code>, <code>backoff_coefficient=2</code>, <code>maximum_attempts=5</code>. כל ניסיון נכשל מיד. כמה <b>שניות</b> המתנה מצטברת יש בין הניסיון הראשון לחמישי?</p>`,
-      answer: 30, tol: 0, placeholder: "שניות",
-      hint: String.raw`<p>יש 4 המתנות בין 5 ניסיונות: 2, 4, …</p>`,
-      solution: String.raw`<p>\(2 + 4 + 8 + 16 = 30\) שניות. אחרי הניסיון החמישי ה-activity נכשל סופית, והשגיאה (<code>ActivityError</code>) חוזרת לקוד ה-workflow, שמחליט מה לעשות, למשל saga compensation.</p>`,
+      title: "Computing backoff",
+      task: String.raw`<p>RetryPolicy: <code>initial_interval=2s</code>, <code>backoff_coefficient=2</code>, <code>maximum_attempts=5</code>. Every attempt fails immediately. How many <b>seconds</b> of total waiting are there between the first and the fifth attempt?</p>`,
+      answer: 30, tol: 0, placeholder: "seconds",
+      hint: String.raw`<p>There are 4 waits between 5 attempts: 2, 4, …</p>`,
+      solution: String.raw`<p>\(2 + 4 + 8 + 16 = 30\) seconds. After the fifth attempt the activity fails for good, and the error (<code>ActivityError</code>) returns to the workflow code, which decides what to do, for example a saga compensation.</p>`,
     },
   },
   quiz: [
-    { q: "למה אסור לקרוא ל-datetime.now() בתוך קוד workflow?",
-      o: ["כי קריאה לשעון המערכת איטית בתוך ה-sandbox", "כי ב-replay הקוד יקבל זמן אחר ועלול להחליט אחרת", "כי Temporal לא תומך באזורי זמן שונים", "זה מותר, כל עוד לא שומרים את הערך במשתנה"], a: 1,
-      why: "Replay מחייב שאותו קוד יקבל אותן החלטות. workflow.now() מחזיר את הזמן שנרשם ב-history." },
-    { q: "Worker קרס באמצע workflow, אחרי ששתי activities כבר הושלמו. מה קורה?",
-      o: ["ה-workflow נכשל וצריך להתחיל אותו מחדש", "שתי ה-activities ירוצו שוב על ה-worker החדש", "worker אחר עושה replay; התוצאות נלקחות מה-history", "צריך להפעיל אותו ידנית מה-UI של Temporal"], a: 2,
-      why: "זה replay. ה-SDK מתאים כל פקודה בקוד לאירוע ב-history ומחזיר תוצאות שמורות, ואז ממשיך מהנקודה שבה עצר." },
-    { q: "למה activity צריך להיות אידמפוטנטי?",
-      o: ["כי הן at-least-once: עלולות לרוץ שוב אחרי קריסה", "כי activities של אותו workflow רצים במקביל", "כי זה מקצר את זמן ה-replay של ה-workflow", "זה לא נדרש, Temporal מבטיח exactly-once"], a: 0,
-      why: "worker שקרס אחרי שחייב כרטיס אבל לפני שדיווח הצלחה ⇒ retry ⇒ חיוב כפול, אלא אם יש idempotency key." },
-    { q: "Activity של אימון לוקח 6 שעות. איך מזהים מהר שה-worker מת?",
-      o: ["Start-To-Close של 6 שעות על ה-activity", "Schedule-To-Start timeout קצר על התור", "Workflow execution timeout על כל התהליך", "Heartbeat timeout, עם heartbeat מתוך הלולאה"], a: 3,
-      why: "בלי heartbeat, תגלה רק אחרי ה-Start-To-Close. עם heartbeat כל דקה ו-timeout של 2 דקות, הזיהוי מהיר, ואפשר גם לשמור התקדמות (epoch) ולהמשיך ממנה." },
-    { q: "מה ההבדל בין Signal ל-Query?",
-      o: ["אין הבדל, שניהם שולחים הודעה ל-workflow", "Signal משנה state אסינכרונית; Query קורא state בלי לשנות", "Query משנה state; Signal רק קורא אותו", "Signal עובד רק בין workflows, Query רק מה-client"], a: 1,
-      why: "ואם צריך גם לשנות וגם לקבל תשובה סינכרונית, יש Update." },
-    { q: "workflow שמעבד אירועים בלולאה אינסופית. מה הבעיה ואיך פותרים?",
-      o: ["אין בעיה", "הוא תופס worker לתמיד; מריצים אותו כ-activity", "ה-history גדל ללא הגבלה; עושים Continue-As-New מדי פעם", "הוא לא דטרמיניסטי"], a: 2,
-      why: "ל-history יש מגבלת גודל, ו-replay של history ענק איטי. Continue-As-New מתחיל ריצה טרייה עם אותו Workflow ID." },
-    { q: "איך Temporal ו-Kafka בדרך כלל משתלבים?",
-      o: ["Temporal מחליף את Kafka כי יש לו תורים משלו", "אי אפשר להשתמש בשניהם באותה מערכת", "Kafka מריץ את ה-workflows ו-Temporal שומר state", "Kafka מעביר אירועים; צרכן יכול להתחיל workflow או לשלוח signal"], a: 3,
-      why: "Kafka = זרם האירועים. Temporal = תזמור תהליכים עם state. כלים משלימים." },
+    { q: "Why must you not call datetime.now() inside workflow code?",
+      o: ["Calling the system clock is slow inside the sandbox", "On replay the code would get a different time and might decide differently", "Temporal doesn't support different time zones", "It's allowed, as long as you don't store the value in a variable"], a: 1,
+      why: "Replay requires the same code to make the same decisions. workflow.now() returns the time recorded in the history." },
+    { q: "A worker crashed in the middle of a workflow, after two activities had already completed. What happens?",
+      o: ["The workflow fails and has to be started again", "Both activities run again on the new worker", "Another worker replays it; the results come from the history", "It has to be restarted manually from the Temporal UI"], a: 2,
+      why: "That's replay. The SDK matches each command in the code to an event in the history and returns stored results, then continues from where it stopped." },
+    { q: "Why does an activity need to be idempotent?",
+      o: ["Activities are at-least-once: they may run again after a crash", "Activities of the same workflow run in parallel", "It shortens the workflow's replay time", "It isn't needed, Temporal guarantees exactly-once"], a: 0,
+      why: "A worker that crashed after charging a card but before reporting success ⇒ retry ⇒ a double charge, unless there's an idempotency key." },
+    { q: "A training activity takes 6 hours. How do you detect quickly that the worker died?",
+      o: ["A Start-To-Close of 6 hours on the activity", "A short Schedule-To-Start timeout on the queue", "A workflow execution timeout on the whole process", "A heartbeat timeout, with a heartbeat from inside the loop"], a: 3,
+      why: "Without a heartbeat, you'd only find out after the Start-To-Close. With a heartbeat every minute and a 2-minute timeout, detection is fast, and you can also save progress (the epoch) and resume from it." },
+    { q: "What is the difference between a Signal and a Query?",
+      o: ["None, both send a message to the workflow", "A Signal changes state asynchronously; a Query reads state without changing it", "A Query changes state; a Signal only reads it", "Signals only work between workflows, Queries only from a client"], a: 1,
+      why: "And if you need to both change state and get a synchronous answer, there's Update." },
+    { q: "A workflow processes events in an infinite loop. What's the problem and how do you fix it?",
+      o: ["There's no problem", "It holds a worker forever; run it as an activity", "The history grows without bound; Continue-As-New periodically", "It isn't deterministic"], a: 2,
+      why: "The history has a size limit, and replaying a huge history is slow. Continue-As-New starts a fresh run with the same Workflow ID." },
+    { q: "How do Temporal and Kafka usually fit together?",
+      o: ["Temporal replaces Kafka because it has its own queues", "You can't use both in the same system", "Kafka runs the workflows and Temporal stores the state", "Kafka moves events; a consumer can start a workflow or send a signal"], a: 3,
+      why: "Kafka = the event stream. Temporal = orchestrating stateful processes. Complementary tools." },
   ],
   open: [
-    { q: "הסבר מה זה Temporal ואיך הוא שורד קריסות.",
-      a: String.raw`<p>Temporal הוא פלטפורמת <b>durable execution</b>. כותבים workflow כקוד רגיל, שמתזמר activities (העבודה עם side effects). השרת שומר event history לכל workflow: כל activity שתוזמן והושלם (עם התוצאה), timers, signals.</p>
-      <p>ה-workers (הקוד שלי) מושכים משימות מ-task queues. כש-worker קורס, worker אחר לוקח את ה-workflow ועושה <b>replay</b>: מריץ את הקוד מההתחלה, אבל במקום להריץ שוב activities שהושלמו, מקבל את התוצאות מה-history. כך המצב המקומי משוחזר במדויק והביצוע ממשיך מאותה נקודה.</p>
-      <p>התנאים: קוד ה-workflow דטרמיניסטי, ו-activities אידמפוטנטיים (at-least-once עם retries).</p>` },
-    { q: "תכנן תהליך onboarding של לקוח עסקי: יצירת חשבון, הקמת תשתית, שליחת מייל, המתנה לאימות (עד 7 ימים), ותזכורת אחרי 3 ימים.",
-      a: String.raw`<p>Workflow אחד עם <b>Workflow ID = customer_id</b> (מונע כפילויות):</p>
-      <ol class="tight"><li>activities: <code>create_account</code>, <code>provision_infra</code> (ארוך, עם heartbeat ו-retries), <code>send_welcome_email</code>. כל אחד אידמפוטנטי.</li>
-      <li>המתנה: <code>wait_condition(verified, timeout=3 days)</code> בתוך <code>try</code>. בפייתון timeout זורק <code>asyncio.TimeoutError</code>; ב-<code>except</code> מריצים activity של תזכורת, ושוב המתנה של עד 4 ימים.</li>
-      <li>האימות מגיע כ-<b>signal</b> מה-API כשהלקוח לוחץ על הקישור.</li>
-      <li>אם לא אומת: saga compensation, מחיקת התשתית שהוקמה.</li>
-      <li><b>Query</b> <code>status</code> למסך ב-admin.</li></ol>
-      <p>בלי Temporal זה היה טבלה עם status, cron שסורק "מי מחכה 3 ימים", ותור. כאן זה 30 שורות קוד שקל לבדוק ב-unit test עם time skipping.</p>` },
-    { q: "צריך לשנות לוגיקה של workflow, ויש אלפי workflows שרצים כבר שבועות. מה עושים?",
-      a: String.raw`<p>שינוי שמשנה את סדר הפקודות (להוסיף activity, להחליף סדר) ישבור את ה-replay של workflows קיימים (non-determinism error).</p>
-      <ul class="tight"><li><b>Patching</b>: <code>if workflow.patched("add-fraud-check"):</code> הקוד החדש, <code>else:</code> הישן. workflows ישנים ימשיכו בענף הישן, חדשים בחדש. כשכל הישנים מסתיימים, מוחקים את הענף הישן.</li>
-      <li><b>Worker Versioning</b>: workflows קיימים נשארים על workers עם הגרסה הישנה, וחדשים מתחילים על הגרסה החדשה.</li>
-      <li>לשינויים גדולים: workflow type חדש.</li>
-      <li>ובכל מקרה: replay tests ב-CI מול histories אמיתיים מייצור.</li></ul>
-      <p>שינויים בתוך activities (הלוגיקה שלהם) לא משפיעים על הדטרמיניזם, ואפשר לפרוס אותם חופשי.</p>` },
+    { q: "Explain what Temporal is and how it survives crashes.",
+      a: String.raw`<p>Temporal is a <b>durable execution</b> platform. You write a workflow as ordinary code that orchestrates activities (the work with side effects). The server stores an event history for each workflow: every activity scheduled and completed (with its result), timers, signals.</p>
+      <p>The workers (my code) poll task queues for tasks. When a worker crashes, another worker picks up the workflow and <b>replays</b> it: it runs the code from the start, but instead of re-running completed activities, it gets their results from the history. That restores the local state exactly, and execution continues from the same point.</p>
+      <p>The conditions: workflow code is deterministic, and activities are idempotent (at-least-once with retries).</p>` },
+    { q: "Design a business customer onboarding process: create an account, provision infrastructure, send an email, wait for verification (up to 7 days), and send a reminder after 3 days.",
+      a: String.raw`<p>One workflow with <b>Workflow ID = customer_id</b> (prevents duplicates):</p>
+      <ol class="tight"><li>Activities: <code>create_account</code>, <code>provision_infra</code> (long, with a heartbeat and retries), <code>send_welcome_email</code>. Each one idempotent.</li>
+      <li>Waiting: <code>wait_condition(verified, timeout=3 days)</code> inside a <code>try</code>. In Python a timeout raises <code>asyncio.TimeoutError</code>; in the <code>except</code>, run a reminder activity, then wait again for up to 4 more days.</li>
+      <li>Verification arrives as a <b>signal</b> from the API when the customer clicks the link.</li>
+      <li>If not verified: saga compensation, tearing down the provisioned infrastructure.</li>
+      <li>A <b>query</b> <code>status</code> for an admin screen.</li></ol>
+      <p>Without Temporal this would be a table with a status, a cron that scans for "who's been waiting 3 days", and a queue. Here it's 30 lines of code that are easy to unit test with time skipping.</p>` },
+    { q: "You need to change a workflow's logic, and thousands of workflows have been running for weeks. What do you do?",
+      a: String.raw`<p>A change that alters the order of commands (adding an activity, reordering) will break replay for existing workflows (a non-determinism error).</p>
+      <ul class="tight"><li><b>Patching</b>: <code>if workflow.patched("add-fraud-check"):</code> the new code, <code>else:</code> the old. Old workflows continue on the old branch, new ones on the new branch. Once all the old ones finish, delete the old branch.</li>
+      <li><b>Worker Versioning</b>: existing workflows stay on workers running the old version, and new ones start on the new version.</li>
+      <li>For large changes: a new workflow type.</li>
+      <li>And in every case: replay tests in CI against real production histories.</li></ul>
+      <p>Changes inside activities (their logic) don't affect determinism, and can be deployed freely.</p>` },
   ],
 });
 
@@ -258,23 +258,23 @@ except ActivityError:
 G.widget("replay", (el) => {
   el.className = "widget";
   el.innerHTML = String.raw`
-    <h3>קריסה ו-Replay</h3>
-    <div class="sub">הרץ את ה-workflow צעד אחר צעד. בכל רגע אפשר להפיל את ה-worker ולראות איך worker חדש משחזר את המצב מה-history, בלי להריץ שוב activities שהושלמו. נסה גם כשל זמני ב-activity.</div>
+    <h3>Crash and replay</h3>
+    <div class="sub">Run the workflow step by step. At any moment you can kill the worker and watch a new worker rebuild the state from the history, without re-running completed activities. Try a transient activity failure too.</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">
       <pre style="margin:0;font-size:13px" data-s="code"></pre>
-      <div style="background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;direction:ltr;text-align:left;max-height:300px;overflow:auto" data-s="hist"></div>
+      <div style="background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;max-height:300px;overflow:auto" data-s="hist"></div>
     </div>
     <div class="btn-row start" style="margin-top:10px">
-      <button type="button" class="btn primary small" data-a="next">▶ צעד הבא</button>
-      <button type="button" class="btn ghost small" data-a="fail">⚡ כשל זמני בצעד הבא</button>
-      <button type="button" class="btn badb small" data-a="crash">💥 הפל את ה-worker</button>
-      <button type="button" class="btn okb small" data-a="signal">📨 signal: approve</button>
-      <button type="button" class="btn ghost small" data-a="reset">↺ איפוס</button>
+      <button type="button" class="btn primary small" data-a="next">▶ Next step</button>
+      <button type="button" class="btn ghost small" data-a="fail">⚡ Transient failure on next step</button>
+      <button type="button" class="btn badb small" data-a="crash">💥 Kill the worker</button>
+      <button type="button" class="btn okb small" data-a="signal">📨 Signal: approve</button>
+      <button type="button" class="btn ghost small" data-a="reset">↺ Reset</button>
     </div>
     <div class="stats">
-      <div class="stat"><b data-s="worker"></b><small>worker פעיל</small></div>
-      <div class="stat"><b data-s="events"></b><small>events ב-history</small></div>
-      <div class="stat"><b data-s="execs"></b><small>הרצות של train_model</small></div>
+      <div class="stat"><b data-s="worker"></b><small>Active worker</small></div>
+      <div class="stat"><b data-s="events"></b><small>Events in the history</small></div>
+      <div class="stat"><b data-s="execs"></b><small>Runs of train_model</small></div>
     </div>
     <div class="verdict" data-s="msg"></div>`;
   const q = (k) => el.querySelector(`[data-s="${k}"]`);
@@ -289,7 +289,7 @@ G.widget("replay", (el) => {
   let hist, pc, worker, execs, failNext, replayed, attempt, msg;
   function reset() {
     hist = ["WorkflowExecutionStarted"]; pc = 0; worker = 1; execs = {}; failNext = false; replayed = new Set(); attempt = 0;
-    msg = "ה-workflow התחיל. לחץ \"צעד הבא\".";
+    msg = "The workflow started. Press \"Next step\".";
     draw();
   }
   function next() {
@@ -302,20 +302,20 @@ G.widget("replay", (el) => {
       hist.push(`ActivityTaskStarted(${s.name}, attempt=${attempt})`);
       if (failNext) {
         failNext = false;
-        msg = `⚡ ${s.name} נכשל (timeout מול שירות חיצוני). ה-RetryPolicy יתזמן ניסיון נוסף אחרי backoff. ה-workflow עצמו לא נכשל. לחץ "צעד הבא" לניסיון הבא.`;
+        msg = `⚡ ${s.name} failed (a timeout calling an external service). The RetryPolicy will schedule another attempt after a backoff. The workflow itself didn't fail. Press "Next step" for the next attempt.`;
         draw(); return;
       }
       hist.push(`ActivityTaskCompleted(${s.name}) → ${s.result}`);
       attempt = 0;
-      msg = `✅ ${s.name} הושלם והתוצאה נשמרה ב-history.`;
+      msg = `✅ ${s.name} completed and its result was saved in the history.`;
       pc++;
     } else if (s.kind === "signal") {
-      if (!hist.some(h => h.startsWith("WorkflowExecutionSignaled"))) { msg = "⏳ ה-workflow ממתין לאישור. אף worker לא \"תקוע\" עליו. אפשר להפיל את ה-worker עכשיו ולראות שזה לא משנה. שלח signal כדי להמשיך."; draw(); return; }
-      msg = "✅ התנאי מתקיים (ה-signal נרשם ב-history). ממשיכים.";
+      if (!hist.some(h => h.startsWith("WorkflowExecutionSignaled"))) { msg = "⏳ The workflow is waiting for approval. No worker is \"stuck\" on it. You can kill the worker now and see that it makes no difference. Send a signal to continue."; draw(); return; }
+      msg = "✅ The condition holds (the signal is recorded in the history). Continuing.";
       pc++;
     } else {
       hist.push('WorkflowExecutionCompleted → "deployed"');
-      msg = "🏁 ה-workflow הסתיים. שים לב: כל activity רץ פעם אחת (חוץ מניסיונות חוזרים אחרי כשל), גם אם הפלת workers באמצע.";
+      msg = "🏁 The workflow finished. Notice: each activity ran once (apart from retries after a failure), even if you killed workers in the middle.";
       pc++;
     }
     draw();
@@ -334,13 +334,13 @@ G.widget("replay", (el) => {
     }
     pc = i;
     const n = replayed.size;
-    msg = `💥 worker ${worker - 1} מת. worker ${worker} קרא ${hist.length} events והריץ את הקוד מההתחלה: ${n} שורות שוחזרו מה-history (מסומנות ↺) בלי להריץ שום activity שוב. ממשיכים מהשורה המודגשת.`;
+    msg = `💥 Worker ${worker - 1} died. Worker ${worker} read ${hist.length} events and ran the code from the top: ${n} line${n === 1 ? " was" : "s were"} restored from the history (marked ↺) without re-running any activity. Continuing from the highlighted line.`;
     draw();
   }
   function signal() {
     if (hist.some(h => h.startsWith("WorkflowExecutionSignaled"))) return;
     hist.push("WorkflowExecutionSignaled(approve)");
-    msg = "📨 ה-signal נרשם ב-history. גם אם הוא הגיע לפני שה-workflow הגיע לשורת ההמתנה, הוא לא יאבד.";
+    msg = "📨 The signal is recorded in the history. Even if it arrived before the workflow reached the wait line, it won't be lost.";
     draw();
   }
   function draw() {
@@ -357,7 +357,7 @@ G.widget("replay", (el) => {
     q("msg").textContent = msg;
   }
   el.querySelector('[data-a="next"]').addEventListener("click", next);
-  el.querySelector('[data-a="fail"]').addEventListener("click", () => { failNext = true; msg = "⚡ ה-activity הבא ייכשל בניסיון הראשון."; draw(); });
+  el.querySelector('[data-a="fail"]').addEventListener("click", () => { failNext = true; msg = "⚡ The next activity will fail on its first attempt."; draw(); });
   el.querySelector('[data-a="crash"]').addEventListener("click", crash);
   el.querySelector('[data-a="signal"]').addEventListener("click", signal);
   el.querySelector('[data-a="reset"]').addEventListener("click", reset);

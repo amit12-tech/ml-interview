@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
-<title>ML Engineer · הכנה לראיון</title>
+<title>ML Engineer · Interview Prep</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700;800&display=swap">
@@ -153,7 +153,7 @@
   }
   .progress { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
   .progress > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
-  .progress-label { font-size: 13px; color: var(--ink-soft); white-space: nowrap; min-width: 3.5em; text-align: left; }
+  .progress-label { font-size: 13px; color: var(--ink-soft); white-space: nowrap; min-width: 3.5em; text-align: right; }
   .theme-btn { flex: none; background: none; border: 1px solid var(--line); border-radius: 10px; width: 36px; height: 36px; cursor: pointer; font-size: 16px; color: var(--ink); }
 
   main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
@@ -262,11 +262,6 @@
   .d-label { fill: var(--ink); font: 700 14px "Rubik", sans-serif; }
   .d-small { fill: var(--ink-soft); font: 500 12px "Heebo", sans-serif; }
 
-  /* English (LTR) chapters inside the RTL page */
-  [dir="ltr"] .q legend { float: left; }
-  [dir="ltr"] dl.gloss dt { text-align: left; }
-  [dir="ltr"] .chapter-head p, [dir="ltr"] .note, [dir="ltr"] .concept { text-align: left; }
-
   details.qa { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 8px; }
   details.qa summary { cursor: pointer; padding: 12px 16px; font-weight: 700; list-style: none; display: flex; gap: 10px; align-items: baseline; }
   details.qa summary::-webkit-details-marker { display: none; }
@@ -276,7 +271,7 @@
   details.qa .ans > :last-child { margin-bottom: 0; }
 
   dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 0 0 12px; font-size: 15px; }
-  dl.gloss dt { font-weight: 700; direction: ltr; text-align: right; }
+  dl.gloss dt { font-weight: 700; }
   dl.gloss dd { margin: 0; color: var(--ink-soft); }
   @media (max-width: 480px) {
     dl.gloss { grid-template-columns: 1fr; gap: 0; }
@@ -328,7 +323,7 @@
     background: var(--card); border: 1px solid var(--line); border-radius: 16px;
     padding: 16px; margin: 0 0 12px; box-shadow: var(--shadow);
   }
-  .q legend { font-weight: 700; font-family: "Rubik", sans-serif; font-size: 16.5px; padding: 0; margin-bottom: 10px; float: right; width: 100%; }
+  .q legend { font-weight: 700; font-family: "Rubik", sans-serif; font-size: 16.5px; padding: 0; margin-bottom: 10px; float: left; width: 100%; }
   .q legend .qn { color: var(--accent); margin-inline-end: 6px; }
   .q legend .src { display: block; color: var(--ink-soft); font: 500 12.5px "Heebo", sans-serif; }
   .q fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -409,15 +404,15 @@
 <header class="top">
   <div class="top-inner">
     <a class="brand" href="#home">🧠 ML Engineer</a>
-    <div class="progress" role="progressbar" aria-label="התקדמות במבחנים" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+    <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
     <span class="progress-label" id="progressLabel">0%</span>
-    <button class="theme-btn" id="themeBtn" type="button" aria-label="החלפת מצב תצוגה">◐</button>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle theme">◐</button>
   </div>
 </header>
 
 <main id="view" tabindex="-1"></main>
 
-<footer>המדריך נשמר בדפדפן שלך בלבד: ציונים, תרגילים ותשובות בראיון המדומה.</footer>
+<footer>Your progress (scores, exercises and mock interview answers) is stored only in this browser.</footer>
 
 <script src="app.js"></script>
 <script src="content/ch00-linalg-basics.js"></script>
